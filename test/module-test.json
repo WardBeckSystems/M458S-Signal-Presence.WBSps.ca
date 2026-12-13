@@ -1,0 +1,9 @@
+{
+  "views": [
+    {"view": "presence", "minModules": 8, "models": ["M458S"], "selectors": {".sp-lamp": 8, ".dm-step": 40}}
+  ],
+  "rust": {"crates": ["wbs-signal-presence"]},
+  "api": [
+    {"path": "/api/signal-presence", "keys": ["detectors", "flows"]}
+  ]
+}

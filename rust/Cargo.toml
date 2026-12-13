@@ -1,0 +1,20 @@
+[package]
+name = "wbs-signal-presence"
+description = "M458S Signal Presence Indicator (the XTM's ANALYZERS ▸ PRESENCE rack): eight dead-air detectors on MXL flows, each a lamp, an IS-07 tally and a LOGIC parameter after a user HOLD"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+wbs-common.workspace = true
+wbs-log.workspace = true
+wbs-plugin.workspace = true
+wbs-tally.workspace = true
+
+[dev-dependencies]
+wbs-generators.workspace = true
+
+[build-dependencies]
+wbs-plugin-build.workspace = true
