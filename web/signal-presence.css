@@ -14,8 +14,11 @@
 .sp-lamp[data-state="present"] { background: radial-gradient(circle at 40% 35%, #c9ffd8 0%, #39ff6e 50%, #0b7a2c 100%); box-shadow: 0 0 0 2px #15171a, 0 0 10px 2px rgba(57, 255, 110, 0.7); }
 .sp-lamp[data-state="dead-air"], .sp-lamp[data-state="no-flow"] {
   background: radial-gradient(circle at 40% 35%, #ffc2b8 0%, #ff2d16 55%, #8d1204 100%); box-shadow: 0 0 0 2px #15171a, 0 0 12px 3px rgba(255, 45, 22, 0.8);
-  animation: sp-blink 0.7s steps(1) infinite;
 }
-@keyframes sp-blink { 50% { filter: brightness(0.25); box-shadow: 0 0 0 2px #15171a; } }
-@media (prefers-reduced-motion: reduce) { .sp-lamp { animation: none !important; } }
+/* the blink: a dark cap drawn once over the lamp, only its opacity animates (no repaint, XTM#74) */
+.sp-lamp { position: relative; }
+.sp-lamp::after { content: ''; position: absolute; inset: -4px; border-radius: 50%; background: radial-gradient(circle, #1a0906 0 11px, transparent 12px); opacity: 0; }
+.sp-lamp[data-state="dead-air"]::after, .sp-lamp[data-state="no-flow"]::after { animation: sp-blink 0.7s steps(1) infinite; }
+@keyframes sp-blink { 50% { opacity: 0.85; } }
+@media (prefers-reduced-motion: reduce) { .sp-lamp::after { animation: none !important; } }
 .sp-off .dm-step-keys { opacity: 0.55; }
