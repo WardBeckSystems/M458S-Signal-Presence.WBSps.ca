@@ -64,8 +64,7 @@ const SETTINGS: [string, string][] = [['flow', 'SOURCE'], ['channel', 'CHANNEL']
 function moduleHtml(n: number): string {
   return `<section class="wbs-mod sp-mod" data-sp="${n}" aria-label="M458S ${n} Signal Presence Indicator">
     <div class="wbs-mod-top"><span>WBS</span><i class="wbs-screw"></i><span>M458S</span></div>
-    <div class="sp-label" data-sp-label role="button" tabindex="0" aria-label="M458S ${n}: the label (click to name it)"><span class="dm-name"></span></div>
-    <div class="sp-lamp-row"><i class="sp-lamp" data-sp-lamp aria-hidden="true"></i></div>
+    <div class="sp-head"><div class="sp-label" data-sp-label role="button" tabindex="0" aria-label="M458S ${n}: the label (click to name it)"><span class="dm-name"></span></div><i class="sp-lamp" data-sp-lamp aria-hidden="true"></i></div>
     ${SETTINGS.map(([k, t]) => stepHtml(t, k, `M458S ${n} ${t}`)).join('')}
     <div class="wbs-mod-does">SIGNAL PRESENCE</div>
   </section>`;

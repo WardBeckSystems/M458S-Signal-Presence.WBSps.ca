@@ -5,7 +5,17 @@
 .sp-label { cursor: pointer; background: #0d0a02; border-radius: 2px; padding: 3px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 0 1px #000; min-height: 34px; display: flex; align-items: center; }
 .sp-label .dm-name { max-width: none; width: 100%; display: block; }
 .sp-label .dm-name svg { width: 100%; height: auto; display: block; }
-.sp-lamp-row { display: flex; justify-content: center; padding: 6px 0 4px; }
+/* the label and the lamp share the head row, and the rings sit closer (Signal-Presence#1): the ring screens reach east
+   west (dot-name.css) and keep their 50:20.1 shape, so five of them are taller; this keeps the module top and its foot
+   on screen (the module fits the height of the rack). The captions, screws and SIGNAL PRESENCE foot do not move. */
+.sp-head { flex: none; display: flex; align-items: center; gap: 6px; }
+.sp-head .sp-label { flex: 1 1 auto; min-width: 0; min-height: 22px; }
+.sp-head .sp-lamp { flex: none; margin-right: 2px; }
+.sp-mod .dm-step { gap: 2px; }
+.sp-mod.wbs-mod > .wbs-mod-grp + .wbs-mod-grp { margin-top: 0; }
+.sp-mod .wbs-mod-grp[data-title]::before { margin-bottom: 1px; }
+/* British Ward Beck rules a line between groups: the line stays, the caption right under it (not 4 px down) */
+body.theme-wbs-uk .sp-mod.wbs-mod > .wbs-mod-grp + .wbs-mod-grp { padding-top: 0; }
 /* the lamp: a 22 px jewel; green = signal (it glows, it goes), dark = silent, red blinking = dead air */
 .sp-lamp {
   width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 2px #15171a, 0 0 0 3px rgba(255, 255, 255, 0.12), inset 0 2px 4px rgba(0, 0, 0, 0.8);
