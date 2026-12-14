@@ -14,8 +14,6 @@
 .sp-mod .dm-step { gap: 2px; }
 .sp-mod.wbs-mod > .wbs-mod-grp + .wbs-mod-grp { margin-top: 0; }
 .sp-mod .wbs-mod-grp[data-title]::before { margin-bottom: 1px; }
-/* British Ward Beck rules a line between groups: the line stays, the caption right under it (not 4 px down) */
-body.theme-wbs-uk .sp-mod.wbs-mod > .wbs-mod-grp + .wbs-mod-grp { padding-top: 0; }
 /* the lamp: a 22 px jewel; green = signal (it glows, it goes), dark = silent, red blinking = dead air */
 .sp-lamp {
   width: 22px; height: 22px; border-radius: 50%; box-shadow: 0 0 0 2px #15171a, 0 0 0 3px rgba(255, 255, 255, 0.12), inset 0 2px 4px rgba(0, 0, 0, 0.8);
