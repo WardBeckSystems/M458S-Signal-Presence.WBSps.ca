@@ -26,9 +26,6 @@ import { stepHtml, paintStep, stepScreenClick, type StepOpt } from '../../src/vi
 import { openDotKeyboard } from '../../src/views/xtm/lib/dot-keyboard';
 import { presence, type Det } from './presence';
 
-/** Escapes text for HTML attributes. */
-const esc = (v: unknown): string => String(v ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]!));
-
 /** The value lists of the three timing / level rings. Why: a ring of the values an operator uses, not a knob of all. */
 const THRESH = [-80, -75, -70, -65, -60, -55, -50, -45, -40, -35, -30, -25, -20];
 const HOLD = [1, 2, 3, 5, 8, 10, 15, 20, 30, 45, 60, 90, 120];

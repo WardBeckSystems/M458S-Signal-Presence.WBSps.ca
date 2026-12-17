@@ -29,8 +29,11 @@ pub struct Config {
     pub flow: String,
     /// one channel (0-based) or None = any channel
     pub channel: Option<usize>,
+    /// the level (dBFS, sample peak) under which a chunk is silence
     pub threshold_db: f64,
+    /// seconds of silence before the alarm
     pub hold_s: f64,
+    /// seconds of signal before the alarm clears
     pub return_s: f64,
     /// the user label, max. 8 characters ("" = the flow's own label)
     pub label: String,

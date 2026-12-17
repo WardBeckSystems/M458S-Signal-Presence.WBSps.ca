@@ -19,6 +19,13 @@ after a HOLD time that the operator sets. It clears after the signal is back for
 | The parameter `signal-presence/<n>/dead_air` (read only), and THRESHOLD, HOLD, RETURN | LOGIC, IS-12, the API card |
 | A line in the Tap log at each change | the Tap log |
 
+## How to use
+
+The steps are in [module.json](module.json). Set HOLD longer than the normal pauses of the programme: speech has gaps of a
+few seconds. Set THRESHOLD above the noise of the line. Each detector watches one flow and changes nothing in it. The
+alarm runs in the Tap, also when no page is open. Click the label to give the line its name; the alarm, the tally and the
+log then say that name.
+
 ## Controls
 
 | Control | Range | What it does |
@@ -29,6 +36,7 @@ after a HOLD time that the operator sets. It clears after the signal is back for
 | THRESHOLD | −80 … −20 dBFS | a sample peak under it is silence |
 | HOLD | 1 … 120 s | silence before DEAD AIR |
 | RETURN | 0 … 60 s | signal before the alarm clears |
+| Lamp | | green: signal; dark: off, or silent under HOLD; red blinking: dead air |
 
 Time is counted in samples of the flow, in 10 ms chunks, so the alarm comes at HOLD to 10 ms. A flow that stops
 writing, or that goes away, counts as silence by the wall clock. The settings are kept in `signal-presence.json`
@@ -40,6 +48,15 @@ beside the Tap log.
   dead_air, level_db, silent_s, flow_ok, flow_label, channels}], flows: [{id, label, channels}]}`
 - `POST /api/signal-presence`: `{"n": 1 … 8, "flow"?, "channel"?, "threshold_db"?, "hold_s"?, "return_s"?, "label"?}`
 
+## Reuse it
+
+- **The alarm, with no code:** another system reads the IS-07 tally `signal-presence/<n>`, or the parameter
+  `signal-presence/<n>/dead_air`.
+- **The detector, in Rust:** `wbs_signal_presence::detector` has no thread and no flow. Make a `Config`, give samples to
+  `Detector::feed`, and it gives the times at which the alarm changed. With levels of your own, call `Detector::step`.
+  [rust/examples/use_it.rs](rust/examples/use_it.rs) finds dead air in samples. The crate builds in the workspace of the Audio
+  Tap.
+
 ## Files
 
 | Path | What |
@@ -47,6 +64,13 @@ beside the Tap log.
 | `rust/src/detector.rs` | the settings and the state machine, with the golden tests |
 | `rust/src/lib.rs` | the reader thread, the tallies, the API, the settings file |
 | `rust/src/plugin.rs` | the Tap plugin: route, devices, parameters |
+| `rust/examples/use_it.rs` | the smallest program that uses the detector |
 | `web/index.ts`, `web/presence.ts`, `web/signal-presence.css` | the face |
 
-Testing: [TEST.md](TEST.md). Licence: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).
+## Test
+
+[TEST.md](TEST.md)
+
+## Licence
+
+Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).
