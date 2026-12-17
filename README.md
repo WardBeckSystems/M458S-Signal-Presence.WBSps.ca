@@ -77,7 +77,7 @@ beside the Tap log.
 |---|---|---|---|---|
 | M458S | in | the MXL flow that you pick | – | – |
 
-Control by a protocol: each line of [Parameters](#parameters) has the same path in NMOS IS-12, NMOS IS-07 (a tally), Ember+ and SMPTE ST 2138. By RPC, `signal-presence/1/threshold` is `GetSignalPresence1Threshold` and `SetSignalPresence1Threshold`.
+Control by a protocol: each line of [Parameters](#parameters) has the same path in NMOS IS-12, NMOS IS-07 (a tally), Ember+ and SMPTE ST 2138. By RPC, `signal-presence/1/threshold` is `GetSignalPresence1Threshold` and `SetSignalPresence1Threshold`; by OSC, the address `/signal-presence/1/threshold`.
 <!-- /made:io -->
 
 ## API
