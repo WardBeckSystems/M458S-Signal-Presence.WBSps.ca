@@ -7,7 +7,7 @@
       "view": "presence",
       "archive": null,
       "from": "M458",
-      "core": { "repo": "WardBeckSystems/Signal-Presence.WBSps.ca", "path": "rust/src", "crate": "wbs-signal-presence" },
+      "core": { "repo": "WardBeckSystems/M458S-Signal-Presence.WBSps.ca", "path": "rust/src", "crate": "wbs-signal-presence" },
       "engine": { "plugin": "signal-presence", "device": "m458s-*" },
       "io": { "in": "audio", "out": "data" },
       "guide": [

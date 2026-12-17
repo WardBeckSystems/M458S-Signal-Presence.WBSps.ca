@@ -1,9 +1,9 @@
-# Signal-Presence.WBSps.ca: the M458S Signal Presence Indicator
+# M458S-Signal-Presence.WBSps.ca: the M458S Signal Presence Indicator
 
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|
-| **M458S Signal Presence Indicator** | DEAD AIR ALARM FOR ONE FLOW | [#presence](https://xtm.wbsps.ca/#presence) | new; from [M458](https://github.com/WardBeckSystems/MODULES.METER.M458-Quad-Peak-Overload-Indicator) | [wbs-signal-presence](https://github.com/WardBeckSystems/Signal-Presence.WBSps.ca/tree/main/rust/src) |
+| **M458S Signal Presence Indicator** | DEAD AIR ALARM FOR ONE FLOW | [#presence](https://xtm.wbsps.ca/#presence) | new; from [M458](https://github.com/WardBeckSystems/MODULES.METER.M458-Quad-Peak-Overload-Indicator) | [wbs-signal-presence](https://github.com/WardBeckSystems/M458S-Signal-Presence.WBSps.ca/tree/main/rust/src) |
 <!-- /made:top -->
 
 The **M458S Signal Presence Indicator** finds dead air. A commentary line, a programme return or a transmitter
@@ -137,7 +137,7 @@ All of them, with their values now: `GET /api/params`.
 <!-- made:hooks -->
 ### DSP and engine
 
-Crate [`wbs-signal-presence`](https://github.com/WardBeckSystems/Signal-Presence.WBSps.ca/tree/main/rust/src)
+Crate [`wbs-signal-presence`](https://github.com/WardBeckSystems/M458S-Signal-Presence.WBSps.ca/tree/main/rust/src)
 
 | Public item | What it does |
 |---|---|
