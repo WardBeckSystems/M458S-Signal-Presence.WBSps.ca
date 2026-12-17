@@ -187,7 +187,7 @@ mod tests {
         let mut x = tone(-18.0, 5.0);
         x.extend(vec![0f32; (15.0 * RATE) as usize]);
         x.extend(tone(-18.0, 5.0));
-        let stereo = vec![x.clone(), x];
+        let stereo = [x.clone(), x];
         let mut d = Detector::default();
         let mut changes = Vec::new();
         let read = (0.05 * RATE) as usize;
