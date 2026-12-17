@@ -1,0 +1,24 @@
+{
+  "modules": [
+    {
+      "model": "M458S",
+      "name": "Signal Presence Indicator",
+      "does": "DEAD AIR ALARM FOR ONE FLOW",
+      "view": "presence",
+      "archive": null,
+      "from": "M458",
+      "core": { "repo": "WardBeckSystems/Signal-Presence.WBSps.ca", "path": "rust/src", "crate": "wbs-signal-presence" },
+      "engine": { "plugin": "signal-presence", "device": "m458s-*" },
+      "io": { "in": "audio", "out": "data" },
+      "guide": [
+        "PICK the flow to watch at SOURCE.",
+        "PICK ALL or one channel at CHANNEL.",
+        "SET THRESHOLD. A level under it is silence.",
+        "SET HOLD, the silence before the alarm.",
+        "SET RETURN, the signal that clears it.",
+        "WATCH the lamp. Green means signal.",
+        "WATCH DEAD AIR blink when silence passes HOLD."
+      ]
+    }
+  ]
+}
