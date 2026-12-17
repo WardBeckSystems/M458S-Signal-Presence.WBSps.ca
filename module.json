@@ -17,7 +17,7 @@
         "SET HOLD, the silence before the alarm.",
         "SET RETURN, the signal that clears it.",
         "WATCH the lamp. Green means signal.",
-        "WATCH DEAD AIR blink when silence passes HOLD."
+        "WATCH it blink red: silence longer than HOLD."
       ]
     }
   ]
