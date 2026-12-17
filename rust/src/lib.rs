@@ -101,20 +101,42 @@ fn db(p: f32) -> Option<f64> {
     (p > 0.0).then(|| ((20.0 * (p as f64).log10()) * 10.0).round() / 10.0)
 }
 
+/// How long the list of flows is kept. Why: see `flows`; a new flow is in the face's list after this time at most.
+const FLOWS_KEEP: Duration = Duration::from_secs(5);
+
+/// One flow as GET gives it. Why: the list and a detector's own flow have the same fields.
+fn flow_json(f: wbs_plugin::services::FlowInfo) -> Value {
+    json!({"id": f.flow_id, "label": f.label, "channels": f.channel_count})
+}
+
+/// Gives all flows, read again after `FLOWS_KEEP`.
+///
+/// Why: the parameter registry reads GET each 2 s for ever (4 times a second while a page or a controller looks), only
+/// for the lamps and the settings. The look at the facts of 400 flows each time was 17 % of a core on an idle Tap
+/// (Ward-Beck-Audio-Tap#38).
+fn flows() -> std::sync::Arc<Vec<Value>> {
+    type Kept = Option<(Instant, std::sync::Arc<Vec<Value>>)>;
+    static KEPT: Mutex<Kept> = Mutex::new(None);
+    let mut k = KEPT.lock().unwrap_or_else(|e| e.into_inner());
+    if let Some((_, v)) = k.as_ref().filter(|(t, _)| t.elapsed() < FLOWS_KEEP) {
+        return v.clone();
+    }
+    let mxl = wbs_plugin::services::mxl();
+    let v = std::sync::Arc::new(mxl.flow_ids().into_iter().filter_map(|id| mxl.flow_info(&id)).map(flow_json).collect::<Vec<_>>());
+    *k = Some((Instant::now(), v.clone()));
+    v
+}
+
 /// Gives GET /api/signal-presence. Why: the face draws its lamps and screens from it.
 pub fn status() -> Value {
-    let mxl = wbs_plugin::services::mxl();
-    let flows: Vec<Value> = mxl
-        .flow_ids()
-        .into_iter()
-        .filter_map(|id| mxl.flow_info(&id))
-        .map(|f| json!({"id": f.flow_id, "label": f.label, "channels": f.channel_count}))
-        .collect();
+    let flows = flows();
+    // A flow that a POST just gave can be newer than the list.
+    let newer: Vec<Value> = lock().cfg.iter().map(|c| c.flow.clone()).filter(|id| !id.is_empty() && !flows.iter().any(|f| f["id"] == id.as_str())).filter_map(|id| wbs_plugin::services::mxl().flow_info(&id)).map(flow_json).collect();
     let s = lock();
     let dets: Vec<Value> = (0..COUNT)
         .map(|i| {
             let (c, d) = (&s.cfg[i], &s.det[i]);
-            let info = flows.iter().find(|f| f["id"] == c.flow.as_str());
+            let info = flows.iter().chain(&newer).find(|f| f["id"] == c.flow.as_str());
             let mut v = c.json();
             v["n"] = json!(i + 1);
             v["state"] = json!(if !c.flow.is_empty() && !s.flow_ok[i] && !d.alarm { "no-flow" } else { d.word(c) });
@@ -127,7 +149,7 @@ pub fn status() -> Value {
             v
         })
         .collect();
-    json!({"detectors": dets, "flows": flows})
+    json!({"detectors": dets, "flows": *flows})
 }
 
 /// Handles POST /api/signal-presence: one detector's settings. Gives the new GET.
@@ -283,6 +305,41 @@ mod tests {
             assert!(d[0].get(k).is_some(), "{k}");
         }
         assert_eq!(d[7]["n"], 8);
+    }
+
+    /// The requests of the parameter registry do not look at each flow again: many GETs, one list.
+    #[test]
+    fn many_gets_make_one_list_of_the_flows() {
+        use std::sync::atomic::{AtomicUsize, Ordering};
+        use wbs_plugin::services::{self, FlowInfo};
+        static LISTS: AtomicUsize = AtomicUsize::new(0);
+        static FACTS: AtomicUsize = AtomicUsize::new(0);
+        struct Fake;
+        impl services::Mxl for Fake {
+            fn flow_ids(&self) -> Vec<String> {
+                LISTS.fetch_add(1, Ordering::Relaxed);
+                (0..400).map(|i| format!("f{i}")).collect()
+            }
+            fn flow_info(&self, id: &str) -> Option<FlowInfo> {
+                if !id.starts_with('f') {
+                    return None; // a flow of this machine's own settings file
+                }
+                FACTS.fetch_add(1, Ordering::Relaxed);
+                Some(FlowInfo { flow_id: id.into(), label: id.to_uppercase(), domain_id: String::new(), channel_count: 2, sample_rate: 48_000, quantum: 64, buffer_length: 96_000 })
+            }
+        }
+        services::provide_mxl(Box::new(Fake));
+        // Another test can have read the empty list before: read until it is the fake's.
+        let end = std::time::Instant::now() + 2 * super::FLOWS_KEEP;
+        while super::status()["flows"].as_array().unwrap().is_empty() && std::time::Instant::now() < end {
+            std::thread::sleep(std::time::Duration::from_millis(50));
+        }
+        let (lists, facts) = (LISTS.load(Ordering::Relaxed), FACTS.load(Ordering::Relaxed));
+        assert_eq!((lists, facts), (1, 400));
+        for _ in 0..8 {
+            assert_eq!(super::status()["flows"].as_array().unwrap().len(), 400);
+        }
+        assert_eq!((LISTS.load(Ordering::Relaxed), FACTS.load(Ordering::Relaxed)), (lists, facts), "no new look");
     }
 
     /// POST refuses a detector out of range.
