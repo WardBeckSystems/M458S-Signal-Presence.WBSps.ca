@@ -3,7 +3,7 @@
  * The state of the M458S face: the poll of GET /api/signal-presence and the POSTs of its settings.
  *
  * Why a separate file: the state is one job, apart from the drawing (index.ts). The Ward-Beck Audio Tap runs the
- * eight detectors (this repo's rust/), whether a page looks or not: dead air is an alarm, not a view. The face polls
+ * eight detectors (this repository's rust/), whether a page looks or not: dead air is an alarm, not a view. The face polls
  * 2 times a second while the rack shows ("lazy off screen").
  */
 
@@ -14,7 +14,7 @@ import { tapBase } from '../../src/core/tap-base';
 const DAEMON = tapBase();
 
 /** One detector as GET gives it. */
-export interface Det {
+export interface DetectorReply {
   n: number;
   flow: string;
   channel: number | null;
@@ -31,31 +31,31 @@ export interface Det {
   channels: number | null;
 }
 /** One flow of the Tap, for the SOURCE ring. */
-export interface FlowRef { id: string; label: string; channels: number }
+export interface FlowEntry { id: string; label: string; channels: number }
 /** GET /api/signal-presence. */
-export interface PresenceState { detectors: Det[]; flows: FlowRef[] }
+export interface PresenceState { detectors: DetectorReply[]; flows: FlowEntry[] }
 
 /** A detector with no Tap. Why: the face draws its eight modules before the Tap answers. */
-const blank = (n: number): Det => ({
-  n, flow: '', channel: null, threshold_db: -50, hold_s: 10, return_s: 2, label: '', state: 'off', dead_air: false,
+const blank = (detectorNumber: number): DetectorReply => ({
+  n: detectorNumber, flow: '', channel: null, threshold_db: -50, hold_s: 10, return_s: 2, label: '', state: 'off', dead_air: false,
   level_db: null, silent_s: 0, flow_ok: false, flow_label: null, channels: null,
 });
 /** The state with no Tap. */
-export const fresh = (): PresenceState => ({ detectors: Array.from({ length: 8 }, (_, i) => blank(i + 1)), flows: [] });
+export const fresh = (): PresenceState => ({ detectors: Array.from({ length: 8 }, (_, detectorIndex) => blank(detectorIndex + 1)), flows: [] });
 
 /** The client of /api/signal-presence. Why: one poll serves all eight modules. */
 class PresenceClient {
-  s: PresenceState = fresh();
+  reply: PresenceState = fresh();
   online = false;
   private listeners = new Set<() => void>();
   private timer = new ShownTimer(500, () => void this.poll());
   private busy = false;
 
   /** Adds a listener for a new reply. Why: index.ts paints then. */
-  onChange(cb: () => void): void { this.listeners.add(cb); }
-  /** Polls while `el` shows. Why: a hidden rack must not load the Tap. */
-  watch(el: Element): void { this.timer.watch(el); }
-  private take(s: PresenceState): void { this.s = s; this.online = true; this.listeners.forEach((cb) => cb()); }
+  onChange(listener: () => void): void { this.listeners.add(listener); }
+  /** Polls while `element` shows. Why: a hidden rack must not load the Tap. */
+  watch(element: Element): void { this.timer.watch(element); }
+  private take(reply: PresenceState): void { this.reply = reply; this.online = true; this.listeners.forEach((listener) => listener()); }
 
   /** Reads GET once; with no reply it shows NO TAP. */
   async poll(): Promise<void> {
@@ -64,15 +64,15 @@ class PresenceClient {
     try {
       this.take(await (await fetch(`${DAEMON}/api/signal-presence`, { cache: 'no-store' })).json());
     } catch {
-      if (this.online) { this.online = false; this.s = fresh(); this.listeners.forEach((cb) => cb()); }
+      if (this.online) { this.online = false; this.reply = fresh(); this.listeners.forEach((listener) => listener()); }
     } finally { this.busy = false; }
   }
 
-  /** Sends one setting of detector `n`. Why: the keys and screens change one setting at a time; the reply repaints. */
-  set(n: number, body: Record<string, unknown>): void {
+  /** Sends one setting of detector `detectorNumber`. Why: the keys and screens change one setting at a time; the reply repaints. */
+  set(detectorNumber: number, body: Record<string, unknown>): void {
     if (!this.online) return;
-    void fetch(`${DAEMON}/api/signal-presence`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ n, ...body }) })
-      .then(async (r) => { if (r.ok) this.take(await r.json()); })
+    void fetch(`${DAEMON}/api/signal-presence`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ n: detectorNumber, ...body }) })
+      .then(async (response) => { if (response.ok) this.take(await response.json()); })
       .catch(() => {});
   }
 }

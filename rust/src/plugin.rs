@@ -25,7 +25,7 @@ impl Plugin for PresencePlugin {
         (path == "/api/signal-presence").then(|| Ok(json_reply(&crate::status())))
     }
     fn post(&self, path: &str, body: &str) -> Option<RouteResult> {
-        (path == "/api/signal-presence").then(|| loads_obj(body).and_then(|d| crate::post(&d)).map(|v| json_reply(&v)))
+        (path == "/api/signal-presence").then(|| loads_obj(body).and_then(|request| crate::post(&request)).map(|reply| json_reply(&reply)))
     }
 }
 
@@ -37,31 +37,31 @@ pub fn plug() {
 
 /// The parameters of each detector: DEAD AIR (read only), THRESHOLD, HOLD, RETURN.
 ///
-/// Why: LOGIC acts on DEAD AIR (a LOGIC event), IS-12 and the API card read and set the rest.
+/// Why: LOGIC acts on DEAD AIR (a LOGIC event), IS-12 and the API (Application Programming Interface) card read and set the rest.
 pub fn params() -> Vec<wbs_plugin::params::Param> {
-    use crate::detector::{HOLD_S, RETURN_S, THRESH_DB};
+    use crate::detector::{HOLD_SECONDS, RETURN_SECONDS, THRESHOLD_DECIBELS};
     use wbs_plugin::params::Param;
-    let mut out = Vec::new();
-    for i in 0..crate::COUNT {
-        let (n, api) = (i + 1, "/api/signal-presence");
-        out.push(Param::boolean("signal-presence", format!("signal-presence/{n}/dead_air"), format!("M458S {n} · DEAD AIR")).read(api, format!("/detectors/{i}/dead_air")));
-        out.push(
-            Param::number("signal-presence", format!("signal-presence/{n}/threshold"), format!("M458S {n} · THRESHOLD"), THRESH_DB.0, THRESH_DB.1, "dBFS", 1.0)
-                .read(api, format!("/detectors/{i}/threshold_db"))
-                .write(api, format!(r#"{{"n": {n}, "threshold_db": $v}}"#)),
+    let mut parameters = Vec::new();
+    for detector_index in 0..crate::COUNT {
+        let (detector_number, api) = (detector_index + 1, "/api/signal-presence");
+        parameters.push(Param::boolean("signal-presence", format!("signal-presence/{detector_number}/dead_air"), format!("M458S {detector_number} · DEAD AIR")).read(api, format!("/detectors/{detector_index}/dead_air")));
+        parameters.push(
+            Param::number("signal-presence", format!("signal-presence/{detector_number}/threshold"), format!("M458S {detector_number} · THRESHOLD"), THRESHOLD_DECIBELS.0, THRESHOLD_DECIBELS.1, "dBFS", 1.0)
+                .read(api, format!("/detectors/{detector_index}/threshold_db"))
+                .write(api, format!(r#"{{"n": {detector_number}, "threshold_db": $v}}"#)),
         );
-        out.push(
-            Param::number("signal-presence", format!("signal-presence/{n}/hold"), format!("M458S {n} · HOLD"), HOLD_S.0, HOLD_S.1, "s", 1.0)
-                .read(api, format!("/detectors/{i}/hold_s"))
-                .write(api, format!(r#"{{"n": {n}, "hold_s": $v}}"#)),
+        parameters.push(
+            Param::number("signal-presence", format!("signal-presence/{detector_number}/hold"), format!("M458S {detector_number} · HOLD"), HOLD_SECONDS.0, HOLD_SECONDS.1, "s", 1.0)
+                .read(api, format!("/detectors/{detector_index}/hold_s"))
+                .write(api, format!(r#"{{"n": {detector_number}, "hold_s": $v}}"#)),
         );
-        out.push(
-            Param::number("signal-presence", format!("signal-presence/{n}/return"), format!("M458S {n} · RETURN"), RETURN_S.0, RETURN_S.1, "s", 0.5)
-                .read(api, format!("/detectors/{i}/return_s"))
-                .write(api, format!(r#"{{"n": {n}, "return_s": $v}}"#)),
+        parameters.push(
+            Param::number("signal-presence", format!("signal-presence/{detector_number}/return"), format!("M458S {detector_number} · RETURN"), RETURN_SECONDS.0, RETURN_SECONDS.1, "s", 0.5)
+                .read(api, format!("/detectors/{detector_index}/return_s"))
+                .write(api, format!(r#"{{"n": {detector_number}, "return_s": $v}}"#)),
         );
     }
-    out
+    parameters
 }
 
 #[cfg(test)]
@@ -71,19 +71,19 @@ mod tests {
     /// Eight devices, m458s-1 … m458s-8.
     #[test]
     fn devices_are_the_eight_detectors() {
-        let d = super::PresencePlugin.devices();
-        assert_eq!(d.len(), 8);
-        assert_eq!(d[0].id, "m458s-1");
-        assert_eq!(d[7].id, "m458s-8");
+        let devices = super::PresencePlugin.devices();
+        assert_eq!(devices.len(), 8);
+        assert_eq!(devices[0].id, "m458s-1");
+        assert_eq!(devices[7].id, "m458s-8");
     }
 
     /// Each parameter's read pointer finds a value in GET.
     #[test]
     fn every_parameter_reads_a_value() {
-        let st = crate::status();
-        for p in super::params() {
-            let (_, ptr) = p.get.as_ref().unwrap();
-            assert!(st.pointer(ptr).is_some(), "{} reads nothing at {ptr}", p.path);
+        let status = crate::status();
+        for parameter in super::params() {
+            let (_, pointer) = parameter.get.as_ref().unwrap();
+            assert!(status.pointer(pointer).is_some(), "{} reads nothing at {pointer}", parameter.path);
         }
     }
 }
