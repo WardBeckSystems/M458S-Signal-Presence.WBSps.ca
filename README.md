@@ -141,22 +141,22 @@ Crate [`wbs-signal-presence`](https://github.com/WardBeckSystems/M458S-Signal-Pr
 
 | Public item | What it does |
 |---|---|
-| `const THRESH_DB: (f64, f64) = (-80.0, -20.0)` (`detector`) | THRESHOLD range in dBFS. |
-| `const HOLD_S: (f64, f64) = (1.0, 120.0)` (`detector`) | HOLD range in seconds. |
-| `const RETURN_S: (f64, f64) = (0.0, 60.0)` (`detector`) | RETURN range in seconds. |
-| `const LABEL_MAX: usize = 8` (`detector`) | The user label: 8 characters (yellow dot matrix, house rule). |
-| `struct Config` (`detector`) | The settings of one detector. |
-| `fn json(&self) -> Value` (`detector`, `Config`) | The settings as JSON. |
-| `fn apply(&mut self, v: &Value) -> Result<(), String>` (`detector`, `Config`) | Takes the keys of `v` that are there, each kept in its range. |
-| `fn threshold(&self) -> f32` (`detector`, `Config`) | The threshold as a linear peak. |
+| `const THRESHOLD_DECIBELS: (f64, f64) = (-80.0, -20.0)` (`detector`) | THRESHOLD range in dBFS. |
+| `const HOLD_SECONDS: (f64, f64) = (1.0, 120.0)` (`detector`) | HOLD range in seconds. |
+| `const RETURN_SECONDS: (f64, f64) = (0.0, 60.0)` (`detector`) | RETURN range in seconds. |
+| `const LABEL_LONGEST: usize = 8` (`detector`) | The user label: 8 characters (yellow dot matrix, house rule). |
+| `struct Settings` (`detector`) | The settings of one detector. |
+| `fn json(&self) -> Value` (`detector`, `Settings`) | The settings as JSON (JavaScript Object Notation). |
+| `fn apply(&mut self, values: &Value) -> Result<(), String>` (`detector`, `Settings`) | Takes the keys of `values` that are there, each kept in its range. |
+| `fn threshold(&self) -> f32` (`detector`, `Settings`) | The threshold as a linear peak. |
 | `struct Detector` (`detector`) | The state of one detector. |
-| `fn step(&mut self, cfg: &Config, peak: f32, dt: f64) -> bool` (`detector`, `Detector`) | Takes one chunk: its peak (linear, over the channels watched) and its length in seconds. |
-| `fn feed(&mut self, cfg: &Config, chans: &[Vec<f32>], rate: f64, chunk: usize, t0: f64) -> Vec<(f64, bool)>` (`detector`, `Detector`) | Takes planar samples (`chans`, one slice a channel) in chunks of `chunk` frames at `rate` Hz, watching `cfg.channel` (or all). |
-| `fn word(&self, cfg: &Config) -> &'static str` (`detector`, `Detector`) | The state in one word. |
+| `fn step(&mut self, settings: &Settings, peak: f32, seconds: f64) -> bool` (`detector`, `Detector`) | Takes one chunk: its peak (linear, over the channels watched) and its length in seconds. |
+| `fn feed(&mut self, settings: &Settings, channels: &[Vec<f32>], rate: f64, chunk: usize, start_seconds: f64) -> Vec<(f64, bool)>` (`detector`, `Detector`) | Takes planar samples (`channels`, one slice a channel) in chunks of `chunk` frames at `rate` hertz, watching `settings.channel` (or all). |
+| `fn word(&self, settings: &Settings) -> &'static str` (`detector`, `Detector`) | The state in one word. |
 | `fn plug()` | Registers the plugin and the parameters with the host. |
 | `const COUNT: usize = 8` | Detectors in the bucket. |
 | `fn status() -> Value` | Gives GET /api/signal-presence. |
-| `fn post(d: &serde_json::Map<String, Value>) -> Result<Value, String>` | Handles POST /api/signal-presence: one detector's settings. |
+| `fn post(request: &serde_json::Map<String, Value>) -> Result<Value, String>` | Handles POST /api/signal-presence: one detector's settings. |
 | `fn start()` | Starts the reader thread. |
 | `fn devices() -> Vec<wbs_plugin::Device>` | The eight detectors as devices. |
 
@@ -184,16 +184,16 @@ wbs-signal-presence = { path = "../../Signal-Presence.WBSps.ca/rust" }
 The example [rust/examples/use_it.rs](rust/examples/use_it.rs):
 
 ```rust
-//! Finds dead air in samples of your own with the detector of the M458S: 1 s of signal, then 3 s of silence.
+//! Finds dead air in samples of your own with the detector of the M458S: 1 second of signal, then 3 seconds of silence.
 
-use wbs_signal_presence::detector::{Config, Detector};
+use wbs_signal_presence::detector::{Settings, Detector};
 
 fn main() {
-    let cfg = Config { threshold_db: -50.0, hold_s: 2.0, ..Config::default() };
+    let settings = Settings { threshold_decibels: -50.0, hold_seconds: 2.0, ..Settings::default() };
     let mut samples = vec![0.5_f32; 48_000];
     samples.resize(4 * 48_000, 0.0);
-    // chunks of 480 frames (10 ms at 48 kHz), the first sample at 0 s
-    let changes = Detector::default().feed(&cfg, &[samples], 48_000.0, 480, 0.0);
+    // chunks of 480 frames (10 milliseconds at 48 kilohertz), the first sample at 0 seconds
+    let changes = Detector::default().feed(&settings, &[samples], 48_000.0, 480, 0.0);
     println!("dead air from {:.2} s", changes[0].0);
     assert!(changes.len() == 1 && changes[0].1 && (changes[0].0 - 3.0).abs() < 0.02);
 }
@@ -219,14 +219,14 @@ npm install && npx vite
 - **As a face**: the XTM mounts this repo as `Signal-Presence.WBSps.ca/`. The face imports the parts that it shares (the module shell, the dot screens) from the `src/` of the XTM, so it runs inside the XTM or a page with that folder. The XTM uses it so (`src/app.ts`):
 
   ```ts
-  mountLazy(presenceStageEl, () => import('../Signal-Presence.WBSps.ca/web'), (m, el) => new m.PresenceView(el).build());
+  mountLazy(presenceStageElement, () => import('../Signal-Presence.WBSps.ca/web'), (loaded, element) => new loaded.PresenceView(element).build());
   ```
 - **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
 <!-- /made:reuse -->
 
 - **The alarm, with no code:** another system reads the IS-07 tally `signal-presence/<n>`, or the parameter
   `signal-presence/<n>/dead_air`.
-- **The detector, in Rust:** `wbs_signal_presence::detector` has no thread and no flow. Make a `Config`, give samples to
+- **The detector, in Rust:** `wbs_signal_presence::detector` has no thread and no flow. Make a `Settings`, give samples to
   `Detector::feed`, and it gives the times at which the alarm changed. With levels of your own, call `Detector::step`.
   [rust/examples/use_it.rs](rust/examples/use_it.rs) finds dead air in samples. The crate builds in the workspace of the Audio
   Tap.
@@ -260,6 +260,22 @@ node tools/module-test.mjs Signal-Presence.WBSps.ca
 | `rust/src/plugin.rs` | the Tap plugin: route, devices, parameters |
 | `rust/examples/use_it.rs` | the smallest program that uses the detector |
 | `web/index.ts`, `web/presence.ts`, `web/signal-presence.css` | the face |
+
+## MIDI (Musical Instrument Digital Interface) 2.0
+
+See [midi/README.md](midi/README.md) and `midi/profile.json`. The profile is a draft and a generator writes it. It lists `dead_air`, `threshold`, `hold` and `return` for each detector.
+
+## Install and deploy
+
+The plugin is part of the Audio Tap (`modules/Signal-Presence.WBSps.ca`). The installers of the Tap include it.
+To build it from the source:
+
+1. Get [Ward-Beck-Audio-Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap).
+2. In the Tap, run `git submodule update --init Generators PTP Watermark modules`.
+3. Run `cargo build --release`.
+4. On Linux, run `linux/install.sh` to install your build as a user service.
+
+The face ships with the XTM. The owner of the site deploys it with `python3 deploy.py` in the XTM.
 
 ## Licence
 
