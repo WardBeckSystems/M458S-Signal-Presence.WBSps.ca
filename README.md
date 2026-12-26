@@ -305,6 +305,15 @@ To build it from the source:
 
 The face ships with the XTM. The owner of the site deploys it with `python3 deploy.py` in the XTM.
 
+## Test this repository alone
+
+A clone of this repository is enough: the shared crates come from git.
+
+```sh
+cargo test --locked --manifest-path rust/Cargo.toml
+cargo test --locked --manifest-path rust/faults/Cargo.toml
+```
+
 ## Licence
 
 Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)).

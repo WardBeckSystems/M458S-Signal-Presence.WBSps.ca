@@ -38,3 +38,12 @@ The command uses [test/module-test.json](test/module-test.json). It checks these
    (pick R128, send a tone at −14 dBFS).
 
 Last test by hand: not recorded.
+
+## Test this repository alone
+
+A clone of this repository is enough: the shared crates come from git.
+
+```sh
+cargo test --locked --manifest-path rust/Cargo.toml
+cargo test --locked --manifest-path rust/faults/Cargo.toml
+```
