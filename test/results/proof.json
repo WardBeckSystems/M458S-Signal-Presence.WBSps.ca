@@ -6,85 +6,86 @@
    "unit": "api",
    "status": "skipped",
    "why": "--no-api",
-   "date": "2026-12-26T13:34:31Z",
-   "fingerprint": "210e71ecfe0d4ff1ff90ab67e74fb3cff3ebc2cf3b487fa549c0b0e3291ad591",
-   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
-   "moduleCommit": "5c68cfafeddbda5482d146f2d0ddd28eba1ec365",
+   "date": "2026-12-26T18:25:14Z",
+   "fingerprint": "f0e17377ccb16f83f07afcef0b967dac083b88b0ad87e095d04977757cd89dcc",
+   "shellCommit": "e5939b927be67392c8cd1bfc35970b674c0579ad",
+   "moduleCommit": "f981886bb3f0caaee946707354be90b684a8b65e",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "2f6b204972d9"
+   "dependencies": "928a8795be04"
   },
   "checks": {
    "format": 1,
    "unit": "checks",
    "status": "skipped",
    "why": "none listed",
-   "date": "2026-12-26T13:34:31Z",
-   "fingerprint": "210e71ecfe0d4ff1ff90ab67e74fb3cff3ebc2cf3b487fa549c0b0e3291ad591",
-   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
-   "moduleCommit": "5c68cfafeddbda5482d146f2d0ddd28eba1ec365",
+   "date": "2026-12-26T18:25:14Z",
+   "fingerprint": "f0e17377ccb16f83f07afcef0b967dac083b88b0ad87e095d04977757cd89dcc",
+   "shellCommit": "e5939b927be67392c8cd1bfc35970b674c0579ad",
+   "moduleCommit": "f981886bb3f0caaee946707354be90b684a8b65e",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "2f6b204972d9"
+   "dependencies": "928a8795be04"
   },
   "golden": {
    "format": 1,
    "unit": "golden",
    "status": "pass",
    "why": "1 view(s) as stored",
-   "date": "2026-12-26T13:34:31Z",
-   "fingerprint": "210e71ecfe0d4ff1ff90ab67e74fb3cff3ebc2cf3b487fa549c0b0e3291ad591",
-   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
-   "moduleCommit": "5c68cfafeddbda5482d146f2d0ddd28eba1ec365",
+   "date": "2026-12-26T18:25:14Z",
+   "fingerprint": "f0e17377ccb16f83f07afcef0b967dac083b88b0ad87e095d04977757cd89dcc",
+   "shellCommit": "e5939b927be67392c8cd1bfc35970b674c0579ad",
+   "moduleCommit": "f981886bb3f0caaee946707354be90b684a8b65e",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "2f6b204972d9"
+   "dependencies": "928a8795be04"
   },
   "links": {
    "format": 1,
    "unit": "links",
    "status": "pass",
    "why": "4 pages, 22 links, external skipped",
-   "date": "2026-12-26T13:55:52Z",
-   "fingerprint": "210e71ecfe0d4ff1ff90ab67e74fb3cff3ebc2cf3b487fa549c0b0e3291ad591",
-   "shellCommit": "57c56add232608aaced68e6e2b6c40400d767cdc",
-   "moduleCommit": "655a6fba82a897b547e198ba34da80ccd2b57b70",
+   "date": "2026-12-26T18:25:13Z",
+   "fingerprint": "f0e17377ccb16f83f07afcef0b967dac083b88b0ad87e095d04977757cd89dcc",
+   "shellCommit": "e5939b927be67392c8cd1bfc35970b674c0579ad",
+   "moduleCommit": "f981886bb3f0caaee946707354be90b684a8b65e",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "2f6b204972d9"
+   "dependencies": "928a8795be04"
   },
   "rust": {
    "format": 1,
    "unit": "rust",
    "status": "skipped",
    "why": "--no-rust",
-   "date": "2026-12-26T13:34:31Z",
-   "fingerprint": "210e71ecfe0d4ff1ff90ab67e74fb3cff3ebc2cf3b487fa549c0b0e3291ad591",
-   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
-   "moduleCommit": "5c68cfafeddbda5482d146f2d0ddd28eba1ec365",
+   "date": "2026-12-26T18:25:14Z",
+   "fingerprint": "f0e17377ccb16f83f07afcef0b967dac083b88b0ad87e095d04977757cd89dcc",
+   "shellCommit": "e5939b927be67392c8cd1bfc35970b674c0579ad",
+   "moduleCommit": "f981886bb3f0caaee946707354be90b684a8b65e",
    "tools": {
     "node": "24.11",
     "chrome": "159",
     "vite": "8.3.8"
    },
-   "dependencies": "2f6b204972d9"
+   "dependencies": "928a8795be04"
   }
  },
  "sets": {
-  "2f6b204972d9": [
+  "928a8795be04": [
    "Signal-Presence.WBSps.ca/.github/workflows/links.yml",
+   "Signal-Presence.WBSps.ca/.github/workflows/test.yml",
    "Signal-Presence.WBSps.ca/LICENSE",
    "Signal-Presence.WBSps.ca/NOTICE",
    "Signal-Presence.WBSps.ca/README.md",
@@ -96,9 +97,12 @@
    "Signal-Presence.WBSps.ca/midi/profile.json",
    "Signal-Presence.WBSps.ca/module-interface.json",
    "Signal-Presence.WBSps.ca/module.json",
+   "Signal-Presence.WBSps.ca/rust-toolchain.toml",
+   "Signal-Presence.WBSps.ca/rust/Cargo.lock",
    "Signal-Presence.WBSps.ca/rust/Cargo.toml",
    "Signal-Presence.WBSps.ca/rust/build.rs",
    "Signal-Presence.WBSps.ca/rust/examples/use_it.rs",
+   "Signal-Presence.WBSps.ca/rust/faults/Cargo.lock",
    "Signal-Presence.WBSps.ca/rust/faults/Cargo.toml",
    "Signal-Presence.WBSps.ca/rust/faults/src/hold.rs",
    "Signal-Presence.WBSps.ca/rust/faults/src/lib.rs",
