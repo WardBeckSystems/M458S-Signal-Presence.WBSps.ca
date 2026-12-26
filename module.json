@@ -13,12 +13,11 @@
       "guide": [
         "PICK the flow to watch at SOURCE.",
         "PICK ALL or one channel at CHANNEL.",
-        "CLICK a lamp: SILENT, CLIP, PHASE or LOUD.",
+        "PUSH a lamp: SILENT, CLIP, PHASE or LOUD.",
         "SET THRESHOLD, the limit of that condition.",
         "SET HOLD, the fault time before the alarm.",
         "SET RETURN, the good time that clears it.",
-        "WATCH the lamps. Green means well.",
-        "WATCH one blink red: a fault longer than HOLD."
+        "WATCH the lamps: a red blink is bad."
       ]
     }
   ]
