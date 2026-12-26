@@ -34,7 +34,55 @@
       ],
       "parameters": [
         {
+          "path": "signal-presence/N/clip",
+          "kind": "bool"
+        },
+        {
+          "path": "signal-presence/N/clip_ceiling",
+          "kind": "number",
+          "min": -9.0,
+          "max": 0.0,
+          "step": 0.1,
+          "unit": "dBTP"
+        },
+        {
+          "path": "signal-presence/N/clip_hold",
+          "kind": "number",
+          "min": 0.0,
+          "max": 10.0,
+          "step": 0.5,
+          "unit": "s"
+        },
+        {
+          "path": "signal-presence/N/clip_on",
+          "kind": "bool"
+        },
+        {
+          "path": "signal-presence/N/clip_return",
+          "kind": "number",
+          "min": 0.0,
+          "max": 60.0,
+          "step": 0.5,
+          "unit": "s"
+        },
+        {
+          "path": "signal-presence/N/clip_samples",
+          "kind": "number",
+          "min": 1.0,
+          "max": 100.0,
+          "step": 1.0,
+          "unit": "samples"
+        },
+        {
           "path": "signal-presence/N/dead_air",
+          "kind": "bool"
+        },
+        {
+          "path": "signal-presence/N/dead_channel",
+          "kind": "bool"
+        },
+        {
+          "path": "signal-presence/N/dead_channel_on",
           "kind": "bool"
         },
         {
@@ -46,12 +94,104 @@
           "unit": "s"
         },
         {
+          "path": "signal-presence/N/integrated_maximum",
+          "kind": "number",
+          "min": -60.0,
+          "max": 0.0,
+          "step": 0.5,
+          "unit": "LUFS"
+        },
+        {
+          "path": "signal-presence/N/integrated_minimum",
+          "kind": "number",
+          "min": -60.0,
+          "max": 0.0,
+          "step": 0.5,
+          "unit": "LUFS"
+        },
+        {
+          "path": "signal-presence/N/integrated_on",
+          "kind": "bool"
+        },
+        {
+          "path": "signal-presence/N/loudness",
+          "kind": "bool"
+        },
+        {
+          "path": "signal-presence/N/loudness_hold",
+          "kind": "number",
+          "min": 0.0,
+          "max": 120.0,
+          "step": 0.5,
+          "unit": "s"
+        },
+        {
+          "path": "signal-presence/N/loudness_return",
+          "kind": "number",
+          "min": 0.0,
+          "max": 60.0,
+          "step": 0.5,
+          "unit": "s"
+        },
+        {
+          "path": "signal-presence/N/phase",
+          "kind": "bool"
+        },
+        {
+          "path": "signal-presence/N/phase_correlation",
+          "kind": "number",
+          "min": -1.0,
+          "max": 0.0,
+          "step": 0.05,
+          "unit": ""
+        },
+        {
+          "path": "signal-presence/N/phase_hold",
+          "kind": "number",
+          "min": 0.0,
+          "max": 120.0,
+          "step": 0.5,
+          "unit": "s"
+        },
+        {
+          "path": "signal-presence/N/phase_on",
+          "kind": "bool"
+        },
+        {
+          "path": "signal-presence/N/phase_return",
+          "kind": "number",
+          "min": 0.0,
+          "max": 60.0,
+          "step": 0.5,
+          "unit": "s"
+        },
+        {
           "path": "signal-presence/N/return",
           "kind": "number",
           "min": 0.0,
           "max": 60.0,
           "step": 0.5,
           "unit": "s"
+        },
+        {
+          "path": "signal-presence/N/short_term_maximum",
+          "kind": "number",
+          "min": -60.0,
+          "max": 0.0,
+          "step": 0.5,
+          "unit": "LUFS"
+        },
+        {
+          "path": "signal-presence/N/short_term_minimum",
+          "kind": "number",
+          "min": -60.0,
+          "max": 0.0,
+          "step": 0.5,
+          "unit": "LUFS"
+        },
+        {
+          "path": "signal-presence/N/short_term_on",
+          "kind": "bool"
         },
         {
           "path": "signal-presence/N/threshold",
