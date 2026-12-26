@@ -1,0 +1,123 @@
+{
+ "format": 1,
+ "units": {
+  "api": {
+   "format": 1,
+   "unit": "api",
+   "status": "skipped",
+   "why": "--no-api",
+   "date": "2026-12-26T13:34:31Z",
+   "fingerprint": "210e71ecfe0d4ff1ff90ab67e74fb3cff3ebc2cf3b487fa549c0b0e3291ad591",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "5c68cfafeddbda5482d146f2d0ddd28eba1ec365",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "2f6b204972d9"
+  },
+  "checks": {
+   "format": 1,
+   "unit": "checks",
+   "status": "skipped",
+   "why": "none listed",
+   "date": "2026-12-26T13:34:31Z",
+   "fingerprint": "210e71ecfe0d4ff1ff90ab67e74fb3cff3ebc2cf3b487fa549c0b0e3291ad591",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "5c68cfafeddbda5482d146f2d0ddd28eba1ec365",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "2f6b204972d9"
+  },
+  "golden": {
+   "format": 1,
+   "unit": "golden",
+   "status": "pass",
+   "why": "1 view(s) as stored",
+   "date": "2026-12-26T13:34:31Z",
+   "fingerprint": "210e71ecfe0d4ff1ff90ab67e74fb3cff3ebc2cf3b487fa549c0b0e3291ad591",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "5c68cfafeddbda5482d146f2d0ddd28eba1ec365",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "2f6b204972d9"
+  },
+  "links": {
+   "format": 1,
+   "unit": "links",
+   "status": "pass",
+   "why": "3 pages, 22 links, external skipped",
+   "date": "2026-12-26T13:34:31Z",
+   "fingerprint": "210e71ecfe0d4ff1ff90ab67e74fb3cff3ebc2cf3b487fa549c0b0e3291ad591",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "5c68cfafeddbda5482d146f2d0ddd28eba1ec365",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "2f6b204972d9"
+  },
+  "rust": {
+   "format": 1,
+   "unit": "rust",
+   "status": "skipped",
+   "why": "--no-rust",
+   "date": "2026-12-26T13:34:31Z",
+   "fingerprint": "210e71ecfe0d4ff1ff90ab67e74fb3cff3ebc2cf3b487fa549c0b0e3291ad591",
+   "shellCommit": "ec40e7198b19f5bf802d6b33c4d6a165d9fa4ced",
+   "moduleCommit": "5c68cfafeddbda5482d146f2d0ddd28eba1ec365",
+   "tools": {
+    "node": "24.11",
+    "chrome": "159",
+    "vite": "8.3.8"
+   },
+   "dependencies": "2f6b204972d9"
+  }
+ },
+ "sets": {
+  "2f6b204972d9": [
+   "Signal-Presence.WBSps.ca/.github/workflows/links.yml",
+   "Signal-Presence.WBSps.ca/LICENSE",
+   "Signal-Presence.WBSps.ca/NOTICE",
+   "Signal-Presence.WBSps.ca/README.md",
+   "Signal-Presence.WBSps.ca/TEST.md",
+   "Signal-Presence.WBSps.ca/docs/bucket.png",
+   "Signal-Presence.WBSps.ca/docs/front.png",
+   "Signal-Presence.WBSps.ca/docs/pcb.png",
+   "Signal-Presence.WBSps.ca/midi/README.md",
+   "Signal-Presence.WBSps.ca/midi/profile.json",
+   "Signal-Presence.WBSps.ca/module-interface.json",
+   "Signal-Presence.WBSps.ca/module.json",
+   "Signal-Presence.WBSps.ca/rust/Cargo.toml",
+   "Signal-Presence.WBSps.ca/rust/build.rs",
+   "Signal-Presence.WBSps.ca/rust/examples/use_it.rs",
+   "Signal-Presence.WBSps.ca/rust/faults/Cargo.toml",
+   "Signal-Presence.WBSps.ca/rust/faults/src/hold.rs",
+   "Signal-Presence.WBSps.ca/rust/faults/src/lib.rs",
+   "Signal-Presence.WBSps.ca/rust/faults/src/loudness.rs",
+   "Signal-Presence.WBSps.ca/rust/faults/src/probe.rs",
+   "Signal-Presence.WBSps.ca/rust/faults/src/settings.rs",
+   "Signal-Presence.WBSps.ca/rust/faults/src/silence.rs",
+   "Signal-Presence.WBSps.ca/rust/faults/src/true_peak.rs",
+   "Signal-Presence.WBSps.ca/rust/faults/tests/conditions.rs",
+   "Signal-Presence.WBSps.ca/rust/src/lib.rs",
+   "Signal-Presence.WBSps.ca/rust/src/plugin.rs",
+   "Signal-Presence.WBSps.ca/rust/tests/tallies_with_no_page.rs",
+   "Signal-Presence.WBSps.ca/test/golden/presence.json",
+   "Signal-Presence.WBSps.ca/test/module-test.json",
+   "Signal-Presence.WBSps.ca/test/run.mjs",
+   "Signal-Presence.WBSps.ca/web/conditions.ts",
+   "Signal-Presence.WBSps.ca/web/index.ts",
+   "Signal-Presence.WBSps.ca/web/presence.ts",
+   "Signal-Presence.WBSps.ca/web/signal-presence.css"
+  ]
+ }
+}
