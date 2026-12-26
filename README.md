@@ -3,12 +3,12 @@
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|
-| **M458S Signal Presence Indicator** | DEAD AIR ALARM FOR ONE FLOW | [#presence](https://xtm.wbsps.ca/#presence) | new; from [M458](https://github.com/WardBeckSystems/MODULES.METER.M458-Quad-Peak-Overload-Indicator) | [wbs-signal-presence](https://github.com/WardBeckSystems/M458S-Signal-Presence.WBSps.ca/tree/main/rust/src) |
+| **M458S Signal Presence Indicator** | DEAD AIR, CLIPPING, PHASE AND LOUDNESS ALARMS FOR ONE FLOW | [#presence](https://xtm.wbsps.ca/#presence) | new; from [M458](https://github.com/WardBeckSystems/MODULES.METER.M458-Quad-Peak-Overload-Indicator) | [wbs-signal-presence](https://github.com/WardBeckSystems/M458S-Signal-Presence.WBSps.ca/tree/main/rust/src) |
 <!-- /made:top -->
 
-The **M458S Signal Presence Indicator** finds dead air. A commentary line, a programme return or a transmitter
-output that goes silent lights a lamp, raises the yellow dot alarm and sets a tally that another system can act on,
-after a HOLD time that the operator sets. It clears after the signal is back for RETURN.
+The **M458S Signal Presence Indicator** probes one flow for faults. It alarms on silence (dead air), a dead channel,
+clipping, phase inversion and loudness outside its limits. A fault lights one of four lamps, raises the yellow dot
+alarm and sets a tally that another system can act on, after a HOLD time. It clears after RETURN without the fault.
 
 - The XTM shows eight of them under the footer's **ANALYZERS** drop-up ▸ **PRESENCE**.
 - The Ward-Beck Audio Tap runs them (`/api/signal-presence`, crate `wbs-signal-presence`), whether a page looks or not.
@@ -51,24 +51,40 @@ Open the XTM at [#presence](https://xtm.wbsps.ca/#presence). The [Ward-Beck Audi
 
 The steps are in [module.json](module.json). Set HOLD longer than the normal pauses of the programme: speech has gaps of a
 few seconds. Set THRESHOLD above the noise of the line. Each detector watches one flow and changes nothing in it. The
-alarm runs in the Tap, also when no page is open. Click the label to give the line its name; the alarm, the tally and the
-log then say that name.
+alarms run in the Tap, also when no page is open. Click the label to give the line its name; the alarm, the tally and the
+log then say that name. Click a lamp: THRESHOLD, HOLD and RETURN then set that condition.
 
 ## Controls
 
 | Control | Range | What it does |
 |---|---|---|
 | Label (yellow, click to name) | 8 characters | the user's name of the line |
+| Lamps SILENT, CLIP, PHASE, LOUD | | green: watched and well; dark: off, or silent under HOLD; red blinking: alarm. Click: its settings |
 | SOURCE | OFF or any MXL flow | the flow it watches |
-| CHANNEL | ALL or 1 … n | the channels that count |
-| THRESHOLD | −80 … −20 dBFS | a sample peak under it is silence |
-| HOLD | 1 … 120 s | silence before DEAD AIR |
-| RETURN | 0 … 60 s | signal before the alarm clears |
-| Lamp | | green: signal; dark: off, or silent under HOLD; red blinking: dead air |
+| CHANNEL | ALL, EACH or 1 … n | the channels that count; EACH is ALL with the dead channel alarm |
+| THRESHOLD (SILENT) | −80 … −20 dBFS | a sample peak under it is silence |
+| THRESHOLD (CLIP) | OFF, −3 … 0 dBTP (API −9 … 0) | a true peak over it is clipping |
+| THRESHOLD (PHASE) | OFF, −0.95 … −0.2 (API −1 … 0) | a stereo pair correlated under it is inverted |
+| THRESHOLD (LOUD) | OFF, R 128, A/85, short-term −18 | the loudness limits; the API sets any limits |
+| HOLD | 0 … 120 s | the fault lasts this long before the alarm (silence: at least 1 s) |
+| RETURN | 0 … 60 s | this long without the fault before the alarm clears |
 
-Time is counted in samples of the flow, in 10 ms chunks, so the alarm comes at HOLD to 10 ms. A flow that stops
-writing, or that goes away, counts as silence by the wall clock. The settings are kept in `signal-presence.json`
-beside the Tap log.
+## The conditions
+
+| Condition | Fault | Default |
+|---|---|---|
+| Dead air | every watched channel under THRESHOLD | on; HOLD 10 s, RETURN 2 s |
+| Dead channel | one channel under the silence THRESHOLD while another has signal; with the silence HOLD and RETURN | off |
+| Clipping | true peak (ITU-R BS.1770 Annex 2) over the ceiling, or `clip_samples` consecutive full-scale samples | on; −1 dBTP, 3 samples, HOLD 0 s, RETURN 2 s |
+| Phase | correlation of a stereo pair over 400 ms under the limit (5.1: L R and Ls Rs) | on; −0.8, HOLD 2 s, RETURN 2 s |
+| Loudness | short-term (3 s) or integrated (gated) loudness outside its limits, with the windows and gates of EBU Tech 3341 | off; limits start at R 128 (−24 … −22 LUFS integrated), HOLD 3 s, RETURN 3 s |
+
+Clipping, phase and dead channel are kept for each channel or pair. Integrated loudness is judged after 3 s of
+programme and counts until a new source, a preset pick, or `{"n": 1, "reset": true}`. Silence is not a loudness fault.
+
+Time is counted in samples of the flow, in 10 ms chunks. A flow that stops writing, or that goes away, counts as
+silence by the wall clock. The settings are kept in `signal-presence.json` beside the Tap log. After an update of the
+Tap, a detector with a source also watches clipping and phase.
 
 ## Ins and outs
 
@@ -115,9 +131,13 @@ The Tap answers on `http://localhost:8467`. The answers below are from a Tap wit
 ```
 <!-- /made:api -->
 
-- `GET /api/signal-presence`: `{detectors: [{n, flow, channel, threshold_db, hold_s, return_s, label, state,
-  dead_air, level_db, silent_s, flow_ok, flow_label, channels}], flows: [{id, label, channels}]}`
-- `POST /api/signal-presence`: `{"n": 1 … 8, "flow"?, "channel"?, "threshold_db"?, "hold_s"?, "return_s"?, "label"?}`
+- `GET /api/signal-presence`: `{detectors: [{n, flow, channel, label, every setting below, state, dead_air,
+  dead_channel, clip, phase, loudness, short_term_fault, integrated_fault, dead_channels, clip_channels,
+  inverted_pairs, level_db, silent_s, true_peak_decibels, correlation, short_term_lufs, integrated_lufs, flow_ok,
+  flow_label, channels}], flows: [{id, label, channels}]}`
+- `POST /api/signal-presence`: `{"n": 1 … 8, any of "flow", "channel", "label", a setting of Parameters, "reset"}`.
+  The keys of silence are `threshold_db`, `hold_s`, `return_s`; the others are named as their parameters, with
+  `clip_ceiling_decibels` and `_seconds` on the times (`clip_hold_seconds`, `phase_return_seconds`, …).
 
 ## Parameters
 
@@ -128,6 +148,13 @@ The Tap answers on `http://localhost:8467`. The answers below are from a Tap wit
 | `signal-presence/<n>/threshold`, n = 1 … 8 | M458S 1 · THRESHOLD | number | −80 … −20 | dBFS | 1 | get, set |
 | `signal-presence/<n>/hold`, n = 1 … 8 | M458S 1 · HOLD | number | 1 … 120 | s | 1 | get, set |
 | `signal-presence/<n>/return`, n = 1 … 8 | M458S 1 · RETURN | number | 0 … 60 | s | 0.5 | get, set |
+| `signal-presence/<n>/dead_channel`, `clip`, `phase`, `loudness` | the alarms | bool | true, false | – | – | get |
+| `signal-presence/<n>/dead_channel_on`, `clip_on`, `phase_on`, `short_term_on`, `integrated_on` | the conditions | bool | true, false | – | – | get, set |
+| `signal-presence/<n>/clip_ceiling` | CLIP CEILING | number | −9 … 0 | dBTP | 0.1 | get, set |
+| `signal-presence/<n>/clip_samples` | CLIP SAMPLES | number | 1 … 100 | samples | 1 | get, set |
+| `signal-presence/<n>/phase_correlation` | PHASE CORRELATION | number | −1 … 0 | – | 0.05 | get, set |
+| `signal-presence/<n>/short_term_minimum`, `short_term_maximum`, `integrated_minimum`, `integrated_maximum` | loudness limits | number | −60 … 0 | LUFS | 0.5 | get, set |
+| `signal-presence/<n>/clip_hold`, `clip_return`, `phase_hold`, `phase_return`, `loudness_hold`, `loudness_return` | times | number | 0 … 120 (clip hold 10, returns 60) | s | 0.5 | get, set |
 
 All of them, with their values now: `GET /api/params`.
 <!-- /made:params -->
@@ -137,26 +164,27 @@ All of them, with their values now: `GET /api/params`.
 <!-- made:hooks -->
 ### DSP and engine
 
-Crate [`wbs-signal-presence`](https://github.com/WardBeckSystems/M458S-Signal-Presence.WBSps.ca/tree/main/rust/src)
+Crate [`wbs-fault-detectors`](https://github.com/WardBeckSystems/M458S-Signal-Presence.WBSps.ca/tree/main/rust/faults):
+the detectors, with no thread, flow or host.
 
 | Public item | What it does |
 |---|---|
-| `const THRESHOLD_DECIBELS: (f64, f64) = (-80.0, -20.0)` (`detector`) | THRESHOLD range in dBFS. |
-| `const HOLD_SECONDS: (f64, f64) = (1.0, 120.0)` (`detector`) | HOLD range in seconds. |
-| `const RETURN_SECONDS: (f64, f64) = (0.0, 60.0)` (`detector`) | RETURN range in seconds. |
-| `const LABEL_LONGEST: usize = 8` (`detector`) | The user label: 8 characters (yellow dot matrix, house rule). |
-| `struct Settings` (`detector`) | The settings of one detector. |
-| `fn json(&self) -> Value` (`detector`, `Settings`) | The settings as JSON (JavaScript Object Notation). |
-| `fn apply(&mut self, values: &Value) -> Result<(), String>` (`detector`, `Settings`) | Takes the keys of `values` that are there, each kept in its range. |
-| `fn threshold(&self) -> f32` (`detector`, `Settings`) | The threshold as a linear peak. |
-| `struct Detector` (`detector`) | The state of one detector. |
-| `fn step(&mut self, settings: &Settings, peak: f32, seconds: f64) -> bool` (`detector`, `Detector`) | Takes one chunk: its peak (linear, over the channels watched) and its length in seconds. |
-| `fn feed(&mut self, settings: &Settings, channels: &[Vec<f32>], rate: f64, chunk: usize, start_seconds: f64) -> Vec<(f64, bool)>` (`detector`, `Detector`) | Takes planar samples (`channels`, one slice a channel) in chunks of `chunk` frames at `rate` hertz, watching `settings.channel` (or all). |
-| `fn word(&self, settings: &Settings) -> &'static str` (`detector`, `Detector`) | The state in one word. |
+| `struct Settings` | The settings of one detector: each condition's threshold, HOLD and RETURN. |
+| `struct Probe` | All the conditions of one flow: `feed` planar samples, `idle` when the writer stops, `alarms`. |
+| `struct Alarms` | What is in alarm: dead air, dead channels, clipped channels, inverted pairs, loudness. |
+| `struct Detector` | The silence state machine alone. |
+| `struct Hold` | HOLD and RETURN of one condition. |
+| `mod loudness`, `mod true_peak` | BS.1770 short-term and integrated loudness, and true peak. |
+
+Crate [`wbs-signal-presence`](https://github.com/WardBeckSystems/M458S-Signal-Presence.WBSps.ca/tree/main/rust/src):
+the Tap plugin.
+
+| Public item | What it does |
+|---|---|
 | `fn plug()` | Registers the plugin and the parameters with the host. |
 | `const COUNT: usize = 8` | Detectors in the bucket. |
 | `fn status() -> Value` | Gives GET /api/signal-presence. |
-| `fn post(request: &serde_json::Map<String, Value>) -> Result<Value, String>` | Handles POST /api/signal-presence: one detector's settings. |
+| `fn post(request: &serde_json::Map<String, Value>) -> Result<Value, String>` | Handles POST /api/signal-presence. |
 | `fn start()` | Starts the reader thread. |
 | `fn devices() -> Vec<wbs_plugin::Device>` | The eight detectors as devices. |
 
@@ -186,7 +214,7 @@ The example [rust/examples/use_it.rs](rust/examples/use_it.rs):
 ```rust
 //! Finds dead air in samples of your own with the detector of the M458S: 1 second of signal, then 3 seconds of silence.
 
-use wbs_signal_presence::detector::{Settings, Detector};
+use wbs_signal_presence::detectors::{Settings, Detector};
 
 fn main() {
     let settings = Settings { threshold_decibels: -50.0, hold_seconds: 2.0, ..Settings::default() };
@@ -203,7 +231,7 @@ Build and test:
 
 ```sh
 git clone --recurse-submodules https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap && cd Ward-Beck-Audio-Tap
-cargo test -p wbs-signal-presence
+cargo test -p wbs-fault-detectors -p wbs-signal-presence
 cargo run -p wbs-signal-presence --example use_it
 
 # the face, in the XTM
@@ -224,12 +252,11 @@ npm install && npx vite
 - **Licence**: Apache 2.0 ([LICENSE](LICENSE), [NOTICE](NOTICE)). Keep the notices. Ward-Beck Systems is a trademark; the licence does not cover the name.
 <!-- /made:reuse -->
 
-- **The alarm, with no code:** another system reads the IS-07 tally `signal-presence/<n>`, or the parameter
-  `signal-presence/<n>/dead_air`.
-- **The detector, in Rust:** `wbs_signal_presence::detector` has no thread and no flow. Make a `Settings`, give samples to
-  `Detector::feed`, and it gives the times at which the alarm changed. With levels of your own, call `Detector::step`.
-  [rust/examples/use_it.rs](rust/examples/use_it.rs) finds dead air in samples. The crate builds in the workspace of the Audio
-  Tap.
+- **The alarm, with no code:** another system reads the IS-07 tallies `signal-presence/<n>` (dead air),
+  `signal-presence/<n>/dead_channel`, `/clip`, `/phase` and `/loudness`. A channel or pair that has alarmed has its own
+  tally too: `/clip/<channel>`, `/dead_channel/<channel>`, `/phase/<first channel>`.
+- **The detectors, in Rust:** `wbs-fault-detectors` has no thread and no flow. Make a `Settings` and a
+  `Probe`, give planar samples to `Probe::feed`, and read `Probe::alarms`.
 
 ## Test
 
@@ -245,8 +272,8 @@ node tools/module-test.mjs Signal-Presence.WBSps.ca
 
 | Output | Where |
 |---|---|
-| The lamp: green = signal, dark = silent under HOLD, red blinking = dead air | the face |
-| Two lines of big blinking yellow DEAD AIR on the label screen | the face |
+| Four lamps: green = well, dark = off or silent under HOLD, red blinking = alarm | the face |
+| Two lines of big blinking yellow (DEAD AIR, DEAD CHANNEL, CLIPPING, PHASE INVERTED, LOUDNESS) on the label screen | the face |
 | The IS-07 tally `signal-presence/<n>` (true = dead air), label `M458S n · DEAD AIR · <label>` | the Tap's tally store, served by NMOS IS-07 |
 | The parameter `signal-presence/<n>/dead_air` (read only), and THRESHOLD, HOLD, RETURN | LOGIC, IS-12, the API card |
 | A line in the Tap log at each change | the Tap log |
@@ -255,11 +282,12 @@ node tools/module-test.mjs Signal-Presence.WBSps.ca
 
 | Path | What |
 |---|---|
-| `rust/src/detector.rs` | the settings and the state machine, with the golden tests |
+| `rust/faults/` | the crate `wbs-fault-detectors`: settings, detectors, and the tests of each condition |
+| `rust/tests/tallies_with_no_page.rs` | the alarms become tallies with no page open |
 | `rust/src/lib.rs` | the reader thread, the tallies, the API, the settings file |
 | `rust/src/plugin.rs` | the Tap plugin: route, devices, parameters |
 | `rust/examples/use_it.rs` | the smallest program that uses the detector |
-| `web/index.ts`, `web/presence.ts`, `web/signal-presence.css` | the face |
+| `web/index.ts`, `web/presence.ts`, `web/conditions.ts`, `web/signal-presence.css` | the face |
 
 ## MIDI (Musical Instrument Digital Interface) 2.0
 

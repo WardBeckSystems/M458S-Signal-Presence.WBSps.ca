@@ -1,0 +1,13 @@
+[package]
+name = "wbs-fault-detectors"
+description = "The audio fault detectors of the M458S: silence, dead channel, clipping, phase inversion and loudness limits, each with a threshold, a hold and a return; no thread, no flow, no host"
+version.workspace = true
+edition.workspace = true
+license-file.workspace = true
+publish.workspace = true
+
+[dependencies]
+serde_json.workspace = true
+
+[dev-dependencies]
+wbs-generators.workspace = true

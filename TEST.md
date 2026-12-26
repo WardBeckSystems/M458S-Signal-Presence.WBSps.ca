@@ -13,8 +13,8 @@ The command uses [test/module-test.json](test/module-test.json). It checks these
 | Check | What it checks |
 |---|---|
 | Links | The links in the documents |
-| `cargo test -p wbs-signal-presence` | The golden test: the Generators' tone 5 s, silence 15 s, tone 5 s with HOLD 10 s and RETURN 2 s sets DEAD AIR at 15 s and clears it at 22 s, each within 100 ms. A tone under THRESHOLD is silence. Speech gaps under HOLD and one word under RETURN change nothing. One channel picked ignores the others. The settings are kept in range. Eight devices; every parameter reads a value. |
-| The XTM, headless, on ANALYZERS ▸ PRESENCE | 8 M458S modules, their lamps and their 40 setting rings |
+| `cargo test -p wbs-fault-detectors -p wbs-signal-presence` | Silence: the Generators' tone 5 s, silence 15 s, tone 5 s sets DEAD AIR at 15 s and clears it at 22 s. Each other condition on test signals: a dead channel; full-scale samples and an inter-sample over; an inverted pair (not an unrelated or one-sided one); loudness at −23 LUFS as EBU Tech 3341 cases 1 and 3, and outside its limits; a stopped writer. With no page: the reader thread sets and clears the tallies of a flow that writes in real time. |
+| The XTM, headless, on ANALYZERS ▸ PRESENCE | 8 M458S modules, their 32 lamps and their 40 setting rings |
 | `GET /api/signal-presence` (only when the Tap answers) | The keys `detectors`, `flows` |
 
 ## Test by hand
@@ -28,5 +28,9 @@ The command uses [test/module-test.json](test/module-test.json). It checks these
 4. Start the tone again. Make sure that after RETURN (2 s) the lamp is green, the label is back and the tally is false.
 5. Click the label screen, type a name (8 characters) and press ENTER. Make sure that it shows in yellow and that the
    tally's label has it.
+
+6. Click the CLIP lamp: THRESHOLD shows the ceiling. Send a tone at +0 dBFS. Make sure that CLIP blinks red and the
+   tally `signal-presence/1/clip` is true. Do the same for PHASE (a stereo flow with one side inverted) and LOUD
+   (pick R128, send a tone at −14 dBFS).
 
 Last test by hand: not recorded.

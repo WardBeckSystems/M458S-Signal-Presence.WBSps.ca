@@ -3,7 +3,7 @@
     {
       "model": "M458S",
       "name": "Signal Presence Indicator",
-      "does": "DEAD AIR ALARM FOR ONE FLOW",
+      "does": "DEAD AIR, CLIPPING, PHASE AND LOUDNESS ALARMS FOR ONE FLOW",
       "view": "presence",
       "archive": null,
       "from": "M458",
@@ -13,11 +13,12 @@
       "guide": [
         "PICK the flow to watch at SOURCE.",
         "PICK ALL or one channel at CHANNEL.",
-        "SET THRESHOLD. A level under it is silence.",
-        "SET HOLD, the silence before the alarm.",
-        "SET RETURN, the signal that clears it.",
-        "WATCH the lamp. Green means signal.",
-        "WATCH it blink red: silence longer than HOLD."
+        "CLICK a lamp: SILENT, CLIP, PHASE or LOUD.",
+        "SET THRESHOLD, the limit of that condition.",
+        "SET HOLD, the fault time before the alarm.",
+        "SET RETURN, the good time that clears it.",
+        "WATCH the lamps. Green means well.",
+        "WATCH one blink red: a fault longer than HOLD."
       ]
     }
   ]

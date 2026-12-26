@@ -35,11 +35,11 @@ pub fn plug() {
     wbs_plugin::params::declare(params());
 }
 
-/// The parameters of each detector: DEAD AIR (read only), THRESHOLD, HOLD, RETURN.
+/// The parameters of each detector: the alarms (read only) and the settings of each condition.
 ///
 /// Why: LOGIC acts on DEAD AIR (a LOGIC event), IS-12 and the API (Application Programming Interface) card read and set the rest.
 pub fn params() -> Vec<wbs_plugin::params::Param> {
-    use crate::detector::{HOLD_SECONDS, RETURN_SECONDS, THRESHOLD_DECIBELS};
+    use crate::detectors::*;
     use wbs_plugin::params::Param;
     let mut parameters = Vec::new();
     for detector_index in 0..crate::COUNT {
@@ -60,6 +60,34 @@ pub fn params() -> Vec<wbs_plugin::params::Param> {
                 .read(api, format!("/detectors/{detector_index}/return_s"))
                 .write(api, format!(r#"{{"n": {detector_number}, "return_s": $v}}"#)),
         );
+        let path = |name: &str| format!("signal-presence/{detector_number}/{name}");
+        let label = |title: &str| format!("M458S {detector_number} · {title}");
+        let pointer = |key: &str| format!("/detectors/{detector_index}/{key}");
+        let body = |key: &str| format!(r#"{{"n": {detector_number}, "{key}": $v}}"#);
+        for (name, title) in [("dead_channel", "DEAD CHANNEL"), ("clip", "CLIP"), ("phase", "PHASE"), ("loudness", "LOUDNESS")] {
+            parameters.push(Param::boolean("signal-presence", path(name), label(title)).read(api, pointer(name)));
+        }
+        for (key, title) in [("dead_channel_on", "DEAD CHANNEL ON"), ("clip_on", "CLIP ON"), ("phase_on", "PHASE ON"), ("short_term_on", "SHORT-TERM ON"), ("integrated_on", "INTEGRATED ON")] {
+            parameters.push(Param::boolean("signal-presence", path(key), label(title)).read(api, pointer(key)).write(api, body(key)));
+        }
+        // (key and last word of the path, title, range, unit, step)
+        for (name, key, title, (lowest, highest), unit, step) in [
+            ("clip_ceiling", "clip_ceiling_decibels", "CLIP CEILING", CLIP_CEILING_DECIBELS, "dBTP", 0.1),
+            ("clip_samples", "clip_samples", "CLIP SAMPLES", CLIP_SAMPLES, "samples", 1.0),
+            ("clip_hold", "clip_hold_seconds", "CLIP HOLD", CLIP_HOLD_SECONDS, "s", 0.5),
+            ("clip_return", "clip_return_seconds", "CLIP RETURN", RETURN_SECONDS, "s", 0.5),
+            ("phase_correlation", "phase_correlation", "PHASE CORRELATION", PHASE_CORRELATION, "", 0.05),
+            ("phase_hold", "phase_hold_seconds", "PHASE HOLD", FAULT_HOLD_SECONDS, "s", 0.5),
+            ("phase_return", "phase_return_seconds", "PHASE RETURN", RETURN_SECONDS, "s", 0.5),
+            ("short_term_minimum", "short_term_minimum", "SHORT-TERM MINIMUM", LOUDNESS_LIMIT, "LUFS", 0.5),
+            ("short_term_maximum", "short_term_maximum", "SHORT-TERM MAXIMUM", LOUDNESS_LIMIT, "LUFS", 0.5),
+            ("integrated_minimum", "integrated_minimum", "INTEGRATED MINIMUM", LOUDNESS_LIMIT, "LUFS", 0.5),
+            ("integrated_maximum", "integrated_maximum", "INTEGRATED MAXIMUM", LOUDNESS_LIMIT, "LUFS", 0.5),
+            ("loudness_hold", "loudness_hold_seconds", "LOUDNESS HOLD", FAULT_HOLD_SECONDS, "s", 0.5),
+            ("loudness_return", "loudness_return_seconds", "LOUDNESS RETURN", RETURN_SECONDS, "s", 0.5),
+        ] {
+            parameters.push(Param::number("signal-presence", path(name), label(title), lowest, highest, unit, step).read(api, pointer(key)).write(api, body(key)));
+        }
     }
     parameters
 }

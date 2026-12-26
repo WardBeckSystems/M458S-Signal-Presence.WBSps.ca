@@ -29,6 +29,33 @@ export interface DetectorReply {
   flow_ok: boolean;
   flow_label: string | null;
   channels: number | null;
+  dead_channel_on: boolean;
+  clip_on: boolean;
+  clip_ceiling_decibels: number;
+  clip_hold_seconds: number;
+  clip_return_seconds: number;
+  phase_on: boolean;
+  phase_correlation: number;
+  phase_hold_seconds: number;
+  phase_return_seconds: number;
+  short_term_on: boolean;
+  short_term_maximum: number;
+  integrated_on: boolean;
+  integrated_minimum: number;
+  integrated_maximum: number;
+  loudness_hold_seconds: number;
+  loudness_return_seconds: number;
+  dead_channel: boolean;
+  clip: boolean;
+  phase: boolean;
+  loudness: boolean;
+  dead_channels: number[];
+  clip_channels: number[];
+  inverted_pairs: [number, number][];
+  true_peak_decibels: number | null;
+  correlation: number | null;
+  short_term_lufs: number | null;
+  integrated_lufs: number | null;
 }
 /** One flow of the Tap, for the SOURCE ring. */
 export interface FlowEntry { id: string; label: string; channels: number }
@@ -39,6 +66,9 @@ export interface PresenceState { detectors: DetectorReply[]; flows: FlowEntry[] 
 const blank = (detectorNumber: number): DetectorReply => ({
   n: detectorNumber, flow: '', channel: null, threshold_db: -50, hold_s: 10, return_s: 2, label: '', state: 'off', dead_air: false,
   level_db: null, silent_s: 0, flow_ok: false, flow_label: null, channels: null,
+  dead_channel_on: false, clip_on: true, clip_ceiling_decibels: -1, clip_hold_seconds: 0, clip_return_seconds: 2, phase_on: true, phase_correlation: -0.8, phase_hold_seconds: 2, phase_return_seconds: 2,
+  short_term_on: false, short_term_maximum: -18, integrated_on: false, integrated_minimum: -24, integrated_maximum: -22, loudness_hold_seconds: 3, loudness_return_seconds: 3,
+  dead_channel: false, clip: false, phase: false, loudness: false, dead_channels: [], clip_channels: [], inverted_pairs: [], true_peak_decibels: null, correlation: null, short_term_lufs: null, integrated_lufs: null,
 });
 /** The state with no Tap. */
 export const fresh = (): PresenceState => ({ detectors: Array.from({ length: 8 }, (_, detectorIndex) => blank(detectorIndex + 1)), flows: [] });

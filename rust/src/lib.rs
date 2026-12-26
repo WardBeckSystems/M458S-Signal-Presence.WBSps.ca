@@ -1,29 +1,37 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! M458S Signal Presence Indicator: eight dead-air detectors. The XTM (Ward-Beck XTM console) shows them as the ANALYZERS ▸ PRESENCE rack.
+//! M458S Signal Presence Indicator: eight probes. The XTM (Ward-Beck XTM console) shows them as the ANALYZERS ▸ PRESENCE rack.
 //!
 //! Why: XTM#117 (DSP (Digital Signal Processing) audit 1.2, 2026|59): a commentary line, a programme return or a transmitter output that goes
 //! silent must light a lamp, raise the yellow dot alarm and set a tally another system can act on, after a hold the
-//! operator sets. The model number is of the M458 family (Quad Peak Overload Indicator), S for signal (user,
-//! 2026-12-13: WBS (Ward-Beck Systems) catalogue numbers, each module its own repository).
+//! operator sets. XTM#286 adds dead channel, clipping, phase inversion and loudness limits. The model number is of the
+//! M458 family (Quad Peak Overload Indicator), S for signal (user, 2026-12-13: WBS (Ward-Beck Systems) catalogue
+//! numbers, each module its own repository).
 //!
-//! Each detector watches one MXL (Media eXchange Layer) flow (any channel, or one) and gives:
-//! - its lamp and state on the face (GET /api/signal-presence),
-//! - the IS-07 tally `signal-presence/<n>` (true = dead air) in the Tap's tally store (wbs-tally),
-//! - the parameter `signal-presence/<n>/dead_air` for LOGIC, IS-12 and the API (Application Programming Interface) card (plugin.rs).
+//! Each probe watches one MXL (Media eXchange Layer) flow (any channel, or one) and gives:
+//! - its four lamps and state on the face (GET /api/signal-presence),
+//! - IS-07 tallies in the Tap's tally store (wbs-tally): `signal-presence/<n>` (true = dead air) and
+//!   `signal-presence/<n>/clip`, `/phase`, `/loudness`, `/dead_channel`; once a channel (or pair) has alarmed, also
+//!   `/clip/<channel>`, `/dead_channel/<channel>` and `/phase/<first channel>`,
+//! - the same as parameters for LOGIC, IS-12 and the API (Application Programming Interface) card (plugin.rs).
 //!
-//! Files: detector.rs (the settings and the state machine, tested with the Generators' tone), plugin.rs (the host),
-//! this file (the shared state, the reader thread, the API and the settings file signal-presence.json).
+//! Files: faults/ (the crate wbs-fault-detectors: settings and state machines, tested on the Generators' tone),
+//! plugin.rs (the host), this file (the shared state, the reader thread, the API and the settings file
+//! signal-presence.json).
 //!
 //! API:
-//! - GET  /api/signal-presence: {detectors: [{n, flow, channel, threshold_db, hold_s, return_s, label, state,
-//!   dead_air, level_db, silent_s, flow_ok, flow_label, channels}], flows: [{id, label, channels}]}
-//! - POST /api/signal-presence: {"n": 1 … 8, "flow"?, "channel"?, "threshold_db"?, "hold_s"?, "return_s"?, "label"?}
+//! - GET  /api/signal-presence: {detectors: [{n, flow, channel, label, every setting, state, dead_air, dead_channel,
+//!   clip, phase, loudness, short_term_fault, integrated_fault, dead_channels, clip_channels, inverted_pairs, level_db,
+//!   silent_s, true_peak_decibels, correlation, short_term_lufs, integrated_lufs, flow_ok, flow_label, channels}],
+//!   flows: [{id, label, channels}]}
+//! - POST /api/signal-presence: {"n": 1 … 8, any setting?, "reset"?: true (a new integrated measurement)}
 
-pub mod detector;
 mod plugin;
 pub use plugin::plug;
+/// The detectors themselves, with no host: XTM#269 (the changeover) uses them too.
+pub use wbs_fault_detectors as detectors;
 
-use detector::{Settings, Detector};
+use std::collections::BTreeMap;
+use wbs_fault_detectors::{Alarms, Probe, Settings};
 use serde_json::{json, Value};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Mutex, MutexGuard, OnceLock};
@@ -33,24 +41,24 @@ use std::time::{Duration, Instant};
 pub const COUNT: usize = 8;
 /// The reader's tick. Why: 50 milliseconds keeps the reads small; the time is counted in samples, so the tick sets no error.
 const TICK: Duration = Duration::from_millis(50);
-/// The length of one chunk, 10 milliseconds (480 frames at 48 kilohertz). Why: the alarm comes at HOLD to the chunk.
-const CHUNK_SECONDS: f64 = 0.01;
 /// A flow whose head has not moved for this long counts as silence by the wall clock. Why: a stopped writer gives no
 /// samples to count, and a stopped writer is dead air too.
 const STALL: Duration = Duration::from_millis(250);
 
-/// The shared state: the settings and the state of each detector, and whether its flow answers.
+/// The shared state: the settings and the probe of each detector, whether its flow answers, and the tallies it has set.
 struct State {
     settings: Vec<Settings>,
-    detectors: Vec<Detector>,
+    probes: Vec<Probe>,
     flow_ok: Vec<bool>,
+    /// the tallies set so far: path → (label, value)
+    published: Vec<BTreeMap<String, (String, bool)>>,
 }
 
 fn state() -> &'static Mutex<State> {
     static STATE: OnceLock<Mutex<State>> = OnceLock::new();
     STATE.get_or_init(|| {
         let settings = load();
-        Mutex::new(State { detectors: vec![Detector::default(); COUNT], flow_ok: vec![false; COUNT], settings })
+        Mutex::new(State { probes: vec![Probe::default(); COUNT], flow_ok: vec![false; COUNT], published: vec![BTreeMap::new(); COUNT], settings })
     })
 }
 
@@ -91,9 +99,54 @@ fn name(settings: &Settings, detector_index: usize) -> String {
     }
 }
 
-/// Sets the IS-07 tally of detector `detector_index` (true = dead air). Why: another system acts on dead air through IS-07.
-fn tally(settings: &Settings, detector_index: usize, dead: bool) {
-    wbs_tally::set(&format!("signal-presence/{}", detector_index + 1), &format!("M458S {} · DEAD AIR · {}", detector_index + 1, name(settings, detector_index)), "PRESENCE", json!(dead), "signal-presence");
+/// The tallies of probe `n` (1-based): (path, what the label says, value).
+///
+/// The five of the flow are always there; one of a channel or a pair only while it is in alarm.
+fn tally_values(number: usize, alarms: &Alarms) -> Vec<(String, String, bool)> {
+    let base = format!("signal-presence/{number}");
+    let mut values = vec![
+        (base.clone(), "DEAD AIR".to_string(), alarms.dead_air),
+        (format!("{base}/dead_channel"), "DEAD CHANNEL".to_string(), !alarms.dead_channels.is_empty()),
+        (format!("{base}/clip"), "CLIP".to_string(), !alarms.clipped_channels.is_empty()),
+        (format!("{base}/phase"), "PHASE".to_string(), !alarms.inverted_pairs.is_empty()),
+        (format!("{base}/loudness"), "LOUDNESS".to_string(), alarms.short_term || alarms.integrated),
+    ];
+    for &channel in &alarms.dead_channels {
+        values.push((format!("{base}/dead_channel/{}", channel + 1), format!("DEAD CHANNEL {}", channel + 1), true));
+    }
+    for &channel in &alarms.clipped_channels {
+        values.push((format!("{base}/clip/{}", channel + 1), format!("CLIP CH {}", channel + 1), true));
+    }
+    for &first in &alarms.inverted_pairs {
+        values.push((format!("{base}/phase/{}", first + 1), format!("PHASE CH {}-{}", first + 1, first + 2), true));
+    }
+    values
+}
+
+/// Sets the IS-07 tallies of detector `detector_index` and logs each change. Why: another system acts on a fault through IS-07.
+fn publish(state: &mut State, detector_index: usize) {
+    let (number, settings) = (detector_index + 1, &state.settings[detector_index]);
+    let published = &mut state.published[detector_index];
+    if settings.flow.is_empty() && published.is_empty() {
+        return;
+    }
+    let name = name(settings, detector_index);
+    let mut values: BTreeMap<String, (String, bool)> =
+        tally_values(number, &state.probes[detector_index].alarms()).into_iter().map(|(path, what, on)| (path, (format!("M458S {number} · {what} · {name}"), on))).collect();
+    // a channel that is no longer in alarm: its tally goes false
+    for (path, (label, _)) in published.iter() {
+        values.entry(path.clone()).or_insert_with(|| (label.clone(), false));
+    }
+    for (path, (label, on)) in &values {
+        let was = published.get(path).is_some_and(|(_, was)| *was);
+        if *on != was {
+            wbs_log::log(wbs_log::Level::Warn, "signal-presence", &format!("{label}: {}", if *on { "ALARM" } else { "clear" }));
+        }
+        if published.get(path) != Some(&(label.clone(), *on)) {
+            wbs_tally::set(path, label, "PRESENCE", json!(on), "signal-presence");
+        }
+    }
+    *published = values;
 }
 
 /// The level of a linear peak in dBFS, rounded to 0.1 (None at silence). Why: GET; JSON (JavaScript Object Notation) has no −∞.
@@ -135,13 +188,27 @@ pub fn status() -> Value {
     let state = lock();
     let detector_list: Vec<Value> = (0..COUNT)
         .map(|detector_index| {
-            let (settings, detector) = (&state.settings[detector_index], &state.detectors[detector_index]);
+            let (settings, probe) = (&state.settings[detector_index], &state.probes[detector_index]);
+            let (detector, alarms) = (&probe.silence, probe.alarms());
             let flow_facts = flows.iter().chain(&newer).find(|flow| flow["id"] == settings.flow.as_str());
             let mut detector_json = settings.json();
             detector_json["n"] = json!(detector_index + 1);
             detector_json["state"] = json!(if !settings.flow.is_empty() && !state.flow_ok[detector_index] && !detector.alarm { "no-flow" } else { detector.word(settings) });
             detector_json["dead_air"] = json!(detector.alarm);
             detector_json["level_db"] = json!(level_decibels(detector.peak));
+            detector_json["dead_channel"] = json!(!alarms.dead_channels.is_empty());
+            detector_json["clip"] = json!(!alarms.clipped_channels.is_empty());
+            detector_json["phase"] = json!(!alarms.inverted_pairs.is_empty());
+            detector_json["loudness"] = json!(alarms.short_term || alarms.integrated);
+            detector_json["short_term_fault"] = json!(alarms.short_term);
+            detector_json["integrated_fault"] = json!(alarms.integrated);
+            detector_json["dead_channels"] = json!(alarms.dead_channels.iter().map(|channel| channel + 1).collect::<Vec<_>>());
+            detector_json["clip_channels"] = json!(alarms.clipped_channels.iter().map(|channel| channel + 1).collect::<Vec<_>>());
+            detector_json["inverted_pairs"] = json!(alarms.inverted_pairs.iter().map(|first| [first + 1, first + 2]).collect::<Vec<_>>());
+            detector_json["true_peak_decibels"] = json!(level_decibels(probe.true_peak));
+            detector_json["correlation"] = json!(probe.correlation().map(|correlation| (correlation * 100.0).round() / 100.0));
+            detector_json["short_term_lufs"] = json!(probe.short_term_loudness().filter(|loudness| loudness.is_finite()).map(|loudness| (loudness * 10.0).round() / 10.0));
+            detector_json["integrated_lufs"] = json!(probe.integrated_loudness().map(|loudness| (loudness * 10.0).round() / 10.0));
             detector_json["silent_s"] = json!((detector.silent_seconds * 10.0).round() / 10.0);
             detector_json["flow_ok"] = json!(state.flow_ok[detector_index]);
             detector_json["flow_label"] = flow_facts.map_or(Value::Null, |flow| flow["label"].clone());
@@ -158,23 +225,23 @@ pub fn status() -> Value {
 pub fn post(request: &serde_json::Map<String, Value>) -> Result<Value, String> {
     let detector_number = request.get("n").and_then(Value::as_u64).filter(|detector_number| (1..=COUNT as u64).contains(detector_number)).ok_or(format!("n: 1 … {COUNT}"))? as usize;
     {
-        let mut state = lock();
+        let mut guard = lock();
+        let state = &mut *guard;
         let detector_index = detector_number - 1;
         let before = state.settings[detector_index].clone();
         state.settings[detector_index].apply(&Value::Object(request.clone()))?;
-        if state.settings[detector_index].flow != before.flow || state.settings[detector_index].channel != before.channel {
+        let settings = &state.settings[detector_index];
+        if settings.flow != before.flow || settings.channel != before.channel {
             // a new source starts from present: its silence counts from now
-            let was = state.detectors[detector_index].alarm;
-            state.detectors[detector_index] = Detector::default();
+            state.probes[detector_index] = Probe::default();
             state.flow_ok[detector_index] = false;
-            if was {
-                tally(&state.settings[detector_index], detector_index, false);
-            }
+        } else {
+            state.probes[detector_index].apply(settings);
         }
-        if state.settings[detector_index].label != before.label {
-            let dead = state.detectors[detector_index].alarm;
-            tally(&state.settings[detector_index], detector_index, dead);
+        if request.get("reset").and_then(Value::as_bool) == Some(true) {
+            state.probes[detector_index].reset_integrated();
         }
+        publish(state, detector_index);
         save(&state.settings);
     }
     Ok(status())
@@ -188,8 +255,8 @@ struct Reader {
     tick: Instant,
 }
 
-/// The thread: every 50 milliseconds it reads the new samples of each detector's flow and feeds them in 10 millisecond
-/// chunks.
+/// The thread: every 50 milliseconds it reads the new samples of each detector's flow and feeds its probe (which times
+/// them in 10 millisecond chunks).
 ///
 /// Why: an alarm runs whether or not somebody looks (it is not a view, it is the dead-air alarm); a detector with no
 /// flow costs nothing.
@@ -197,11 +264,9 @@ fn run() {
     let now = Instant::now();
     let mut readers: Vec<Reader> = (0..COUNT).map(|_| Reader { flow: String::new(), last: None, moved: now, tick: now }).collect();
     {
-        let state = lock();
+        let mut state = lock();
         for detector_index in 0..COUNT {
-            if !state.settings[detector_index].flow.is_empty() {
-                tally(&state.settings[detector_index], detector_index, false);
-            }
+            publish(&mut state, detector_index);
         }
     }
     loop {
@@ -246,21 +311,20 @@ fn run() {
                 _ => false,
             };
             let rate = flow_facts.as_ref().map_or(48_000, |facts| facts.sample_rate.max(8_000)) as f64;
-            let mut state = lock();
+            let mut guard = lock();
+            let state = &mut *guard;
             if state.settings[detector_index] != settings {
                 continue; // changed by a POST while we read: next tick
             }
             state.flow_ok[detector_index] = ok;
             let changed = match planar {
-                Some(planar_samples) => !state.detectors[detector_index].feed(&settings, &planar_samples, rate, (rate * CHUNK_SECONDS) as usize, 0.0).is_empty(),
+                Some(planar_samples) => state.probes[detector_index].feed(&settings, &planar_samples, rate),
                 // no new samples: the writer stopped (or the flow is gone): silence by the wall clock
-                None if !ok || now.duration_since(reader.moved) >= STALL => state.detectors[detector_index].step(&settings, 0.0, wall),
+                None if !ok || now.duration_since(reader.moved) >= STALL => state.probes[detector_index].idle(&settings, wall),
                 None => false,
             };
             if changed {
-                let dead = state.detectors[detector_index].alarm;
-                wbs_log::log(wbs_log::Level::Warn, "signal-presence", &format!("M458S {} {} {}", detector_index + 1, name(&settings, detector_index), if dead { "DEAD AIR" } else { "signal back" }));
-                tally(&settings, detector_index, dead);
+                publish(state, detector_index);
             }
         }
     }
@@ -288,7 +352,7 @@ pub fn devices() -> Vec<wbs_plugin::Device> {
             on: !state.settings[detector_index].flow.is_empty(),
             reads: if state.settings[detector_index].flow.is_empty() { vec![] } else { vec![state.settings[detector_index].flow.clone()] },
             endpoints: vec![format!("/api/signal-presence#{}", detector_index + 1)],
-            extra: json!({"dead_air": state.detectors[detector_index].alarm, "threshold_db": state.settings[detector_index].threshold_decibels, "hold_s": state.settings[detector_index].hold_seconds}),
+            extra: json!({"dead_air": state.probes[detector_index].silence.alarm, "threshold_db": state.settings[detector_index].threshold_decibels, "hold_s": state.settings[detector_index].hold_seconds}),
             ..Default::default()
         })
         .collect()
@@ -302,7 +366,7 @@ mod tests {
         let status = super::status();
         let detectors = status["detectors"].as_array().unwrap();
         assert_eq!(detectors.len(), super::COUNT);
-        for key in ["n", "flow", "threshold_db", "hold_s", "return_s", "label", "state", "dead_air", "flow_ok"] {
+        for key in ["n", "flow", "threshold_db", "hold_s", "return_s", "label", "state", "dead_air", "dead_channel", "clip", "phase", "loudness", "flow_ok"] {
             assert!(detectors[0].get(key).is_some(), "{key}");
         }
         assert_eq!(detectors[7]["n"], 8);
@@ -341,6 +405,16 @@ mod tests {
             assert_eq!(super::status()["flows"].as_array().unwrap().len(), 400);
         }
         assert_eq!((LISTS.load(Ordering::Relaxed), FACTS.load(Ordering::Relaxed)), (lists, facts), "no new look");
+    }
+
+    /// Each condition has its tally; a channel in alarm has its own too (XTM#286).
+    #[test]
+    fn alarms_become_tallies_for_the_flow_and_each_channel() {
+        let alarms = super::Alarms { clipped_channels: vec![1], inverted_pairs: vec![4], integrated: true, ..super::Alarms::default() };
+        let values = super::tally_values(3, &alarms);
+        let on: Vec<&str> = values.iter().filter(|value| value.2).map(|value| value.0.as_str()).collect();
+        assert_eq!(on, ["signal-presence/3/clip", "signal-presence/3/phase", "signal-presence/3/loudness", "signal-presence/3/clip/2", "signal-presence/3/phase/5"]);
+        assert_eq!(values.iter().filter(|value| !value.2).count(), 2, "dead air and dead channel are set false");
     }
 
     /// POST refuses a detector out of range.

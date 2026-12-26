@@ -1,94 +1,18 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
-//! One dead-air detector: its settings and its state machine, with no thread and no flow (so the tests drive it with
-//! samples alone).
+//! Silence (dead air): the state machine of one flow, with no thread and no flow (so the tests drive it with samples
+//! alone).
 //!
 //! PRESENT ─(peak under THRESHOLD for HOLD seconds)→ DEAD AIR ─(peak over THRESHOLD for RETURN seconds)→ PRESENT
 //!
 //! Time is counted in samples of the flow (media time), not by the wall clock, so the alarm comes at HOLD to the
 //! chunk (10 milliseconds), however late the reader thread runs. A flow that stops writing counts as silence by the wall clock
-//! (lib.rs), because then there are no samples to count.
+//! (the plugin), because then there are no samples to count.
 //!
 //! Why: the XTM (Ward-Beck XTM console) issue XTM#117 (DSP (Digital Signal Processing) audit 1.2): a commentary line,
 //! a programme return or a transmitter output that goes silent must light a lamp and set a tally after a hold the
 //! operator sets, and clear after the signal is back for RETURN.
 
-use serde_json::{json, Value};
-
-/// THRESHOLD range in dBFS. Why: −80 finds a line with only hiss gone; −20 finds a programme that dropped to a murmur.
-pub const THRESHOLD_DECIBELS: (f64, f64) = (-80.0, -20.0);
-/// HOLD range in seconds. Why: a pause in speech is a few seconds; dead air on a transmitter is called after 10 … 120 s.
-pub const HOLD_SECONDS: (f64, f64) = (1.0, 120.0);
-/// RETURN range in seconds. Why: one word back must not clear a dead-air alarm; a whole phrase does.
-pub const RETURN_SECONDS: (f64, f64) = (0.0, 60.0);
-/// The user label: 8 characters (yellow dot matrix, house rule).
-pub const LABEL_LONGEST: usize = 8;
-
-/// The settings of one detector.
-#[derive(Clone, Debug, PartialEq)]
-pub struct Settings {
-    /// the MXL (Media eXchange Layer) flow identifier ("" = off)
-    pub flow: String,
-    /// one channel (0-based) or None = any channel
-    pub channel: Option<usize>,
-    /// the level (dBFS, sample peak) under which a chunk is silence
-    pub threshold_decibels: f64,
-    /// seconds of silence before the alarm
-    pub hold_seconds: f64,
-    /// seconds of signal before the alarm clears
-    pub return_seconds: f64,
-    /// the user label, at most 8 characters ("" = the flow's own label)
-    pub label: String,
-}
-
-impl Default for Settings {
-    /// −50 dBFS (the `SIG` line of the IS-07 module), HOLD 10 seconds, RETURN 2 seconds, no flow.
-    fn default() -> Settings {
-        Settings { flow: String::new(), channel: None, threshold_decibels: -50.0, hold_seconds: 10.0, return_seconds: 2.0, label: String::new() }
-    }
-}
-
-impl Settings {
-    /// The settings as JSON (JavaScript Object Notation). Why: GET and the settings file.
-    pub fn json(&self) -> Value {
-        json!({"flow": self.flow, "channel": self.channel, "threshold_db": self.threshold_decibels, "hold_s": self.hold_seconds, "return_s": self.return_seconds, "label": self.label})
-    }
-
-    /// Takes the keys of `values` that are there, each kept in its range. Gives an error for a wrong type.
-    ///
-    /// Why: POST changes one setting at a time; the settings file gives all of them.
-    pub fn apply(&mut self, values: &Value) -> Result<(), String> {
-        let number_in_range = |key: &str, (lowest, highest): (f64, f64)| -> Result<Option<f64>, String> {
-            match values.get(key) {
-                None => Ok(None),
-                Some(given) => given.as_f64().map(|number| Some(number.clamp(lowest, highest))).ok_or(format!("{key}: a number")),
-            }
-        };
-        if let Some(flow) = values.get("flow") {
-            self.flow = flow.as_str().ok_or("flow: a flow id")?.trim().to_string();
-        }
-        if let Some(channel) = values.get("channel") {
-            self.channel = if channel.is_null() { None } else { Some(channel.as_u64().ok_or("channel: a number or null")? as usize) };
-        }
-        if let Some(number) = number_in_range("threshold_db", THRESHOLD_DECIBELS)? {
-            self.threshold_decibels = number;
-        }
-        if let Some(number) = number_in_range("hold_s", HOLD_SECONDS)? {
-            self.hold_seconds = number;
-        }
-        if let Some(number) = number_in_range("return_s", RETURN_SECONDS)? {
-            self.return_seconds = number;
-        }
-        if let Some(label) = values.get("label") {
-            self.label = label.as_str().ok_or("label: text")?.trim().to_uppercase().chars().take(LABEL_LONGEST).collect();
-        }
-        Ok(())
-    }
-
-    /// The threshold as a linear peak. Why: the detector compares the size of each sample with it.
-    pub fn threshold(&self) -> f32 {
-        10f64.powf(self.threshold_decibels / 20.0) as f32
-    }
-}
+use crate::settings::Settings;
 
 /// The state of one detector.
 #[derive(Clone, Debug, Default)]
@@ -170,6 +94,7 @@ impl Detector {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use serde_json::json;
     use wbs_generators::Tone;
 
     const RATE: f64 = 48_000.0;

@@ -1,7 +1,7 @@
 // Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca).
 //! Finds dead air in samples of your own with the detector of the M458S: 1 second of signal, then 3 seconds of silence.
 
-use wbs_signal_presence::detector::{Settings, Detector};
+use wbs_signal_presence::detectors::{Settings, Detector};
 
 fn main() {
     let settings = Settings { threshold_decibels: -50.0, hold_seconds: 2.0, ..Settings::default() };
