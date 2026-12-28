@@ -1,5 +1,47 @@
 # M458S-Signal-Presence.WBSps.ca: the M458S Signal Presence Indicator
 
+<!-- made:blocks -->
+## Block diagrams
+
+Solid lines: audio or data. Dotted lines: side chain or control. What each block does: [BLOCKS.md](BLOCKS.md).
+
+### M458S Signal Presence Indicator
+
+```mermaid
+flowchart LR
+    M458S__input(["WATCHED FLOW"])
+    M458S__channel{{"CHANNEL PICK"}}
+    M458S__peak>"PEAK DETECTOR"]
+    M458S__silence>"THRESHOLD"]
+    M458S__dead_air[["DEAD AIR TIMER"]]
+    M458S__dead_channel>"DEAD CHANNEL"]
+    M458S__clip>"CLIP DETECTOR"]
+    M458S__true_peak["TRUE PEAK 4X"]
+    M458S__phase>"PHASE CORRELATION"]
+    M458S__weighting["K-WEIGHTING"]
+    M458S__loudness>"LOUDNESS LIMITS"]
+    M458S__alarms(["IS-07 TALLIES"])
+    M458S__input --> M458S__channel
+    M458S__channel --> M458S__peak
+    M458S__peak --> M458S__silence
+    M458S__silence -.-> M458S__dead_air
+    M458S__input --> M458S__dead_channel
+    M458S__channel --> M458S__true_peak
+    M458S__channel --> M458S__clip
+    M458S__true_peak -.-> M458S__clip
+    M458S__input --> M458S__phase
+    M458S__channel --> M458S__weighting
+    M458S__weighting --> M458S__loudness
+    M458S__silence -.-> M458S__dead_channel
+    M458S__dead_air -.-> M458S__alarms
+    M458S__dead_channel -.-> M458S__alarms
+    M458S__clip -.-> M458S__alarms
+    M458S__phase -.-> M458S__alarms
+    M458S__loudness -.-> M458S__alarms
+```
+
+<!-- /made:blocks -->
+
 <!-- made:top -->
 | Module | What it does | Live module | Archive document | Core code |
 |---|---|---|---|---|

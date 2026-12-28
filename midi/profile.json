@@ -30,7 +30,8 @@
       "resources": [
         "ResourceList",
         "DeviceInfo",
-        "State"
+        "State",
+        "X-Blocks"
       ],
       "parameters": [
         {
@@ -200,6 +201,173 @@
           "max": -20.0,
           "step": 1.0,
           "unit": "dBFS"
+        }
+      ],
+      "blocks": [
+        {
+          "name": "M458S/input",
+          "label": "WATCHED FLOW",
+          "role": "input",
+          "parameters": []
+        },
+        {
+          "name": "M458S/channel",
+          "label": "CHANNEL PICK",
+          "role": "switch",
+          "parameters": []
+        },
+        {
+          "name": "M458S/peak",
+          "label": "PEAK DETECTOR",
+          "role": "detector",
+          "parameters": []
+        },
+        {
+          "name": "M458S/silence",
+          "label": "THRESHOLD",
+          "role": "detector",
+          "parameters": [
+            "signal-presence/N/threshold"
+          ]
+        },
+        {
+          "name": "M458S/dead_air",
+          "label": "DEAD AIR TIMER",
+          "role": "control",
+          "parameters": [
+            "signal-presence/N/hold",
+            "signal-presence/N/return",
+            "signal-presence/N/dead_air"
+          ]
+        },
+        {
+          "name": "M458S/dead_channel",
+          "label": "DEAD CHANNEL",
+          "role": "detector",
+          "parameters": []
+        },
+        {
+          "name": "M458S/clip",
+          "label": "CLIP DETECTOR",
+          "role": "detector",
+          "parameters": []
+        },
+        {
+          "name": "M458S/true_peak",
+          "label": "TRUE PEAK 4X",
+          "role": "filter",
+          "parameters": []
+        },
+        {
+          "name": "M458S/phase",
+          "label": "PHASE CORRELATION",
+          "role": "detector",
+          "parameters": []
+        },
+        {
+          "name": "M458S/weighting",
+          "label": "K-WEIGHTING",
+          "role": "filter",
+          "parameters": []
+        },
+        {
+          "name": "M458S/loudness",
+          "label": "LOUDNESS LIMITS",
+          "role": "detector",
+          "parameters": []
+        },
+        {
+          "name": "M458S/alarms",
+          "label": "IS-07 TALLIES",
+          "role": "output",
+          "parameters": []
+        }
+      ],
+      "connections": [
+        {
+          "source": "M458S/input",
+          "destination": "M458S/channel",
+          "control": false
+        },
+        {
+          "source": "M458S/channel",
+          "destination": "M458S/peak",
+          "control": false
+        },
+        {
+          "source": "M458S/peak",
+          "destination": "M458S/silence",
+          "control": false
+        },
+        {
+          "source": "M458S/silence",
+          "destination": "M458S/dead_air",
+          "control": true
+        },
+        {
+          "source": "M458S/input",
+          "destination": "M458S/dead_channel",
+          "control": false
+        },
+        {
+          "source": "M458S/channel",
+          "destination": "M458S/true_peak",
+          "control": false
+        },
+        {
+          "source": "M458S/channel",
+          "destination": "M458S/clip",
+          "control": false
+        },
+        {
+          "source": "M458S/true_peak",
+          "destination": "M458S/clip",
+          "control": true
+        },
+        {
+          "source": "M458S/input",
+          "destination": "M458S/phase",
+          "control": false
+        },
+        {
+          "source": "M458S/channel",
+          "destination": "M458S/weighting",
+          "control": false
+        },
+        {
+          "source": "M458S/weighting",
+          "destination": "M458S/loudness",
+          "control": false
+        },
+        {
+          "source": "M458S/silence",
+          "destination": "M458S/dead_channel",
+          "control": true
+        },
+        {
+          "source": "M458S/dead_air",
+          "destination": "M458S/alarms",
+          "control": true
+        },
+        {
+          "source": "M458S/dead_channel",
+          "destination": "M458S/alarms",
+          "control": true
+        },
+        {
+          "source": "M458S/clip",
+          "destination": "M458S/alarms",
+          "control": true
+        },
+        {
+          "source": "M458S/phase",
+          "destination": "M458S/alarms",
+          "control": true
+        },
+        {
+          "source": "M458S/loudness",
+          "destination": "M458S/alarms",
+          "control": true
         }
       ]
     }

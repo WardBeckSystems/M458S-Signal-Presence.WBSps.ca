@@ -1,0 +1,180 @@
+{
+  "format": 1,
+  "devices": [
+    {
+      "device": "M458S",
+      "title": "Signal Presence Indicator",
+      "plugin": "signal-presence",
+      "source": [
+        "rust/src/lib.rs",
+        "rust/src/plugin.rs",
+        "rust/faults/src/probe.rs",
+        "rust/faults/src/silence.rs",
+        "rust/faults/src/settings.rs",
+        "rust/faults/src/hold.rs",
+        "rust/faults/src/loudness.rs",
+        "rust/faults/src/true_peak.rs"
+      ],
+      "blocks": [
+        {
+          "id": "input",
+          "label": "WATCHED FLOW",
+          "role": "input",
+          "does": "One of 8 detectors; reads its MXL flow every 50 ms; a flow still for 250 ms is silence by wall clock"
+        },
+        {
+          "id": "channel",
+          "label": "CHANNEL PICK",
+          "role": "switch",
+          "does": "ALL or one channel (silence, clip and loudness)"
+        },
+        {
+          "id": "peak",
+          "label": "PEAK DETECTOR",
+          "role": "detector",
+          "does": "Sample peak per 10 ms chunk"
+        },
+        {
+          "id": "silence",
+          "label": "THRESHOLD",
+          "role": "detector",
+          "does": "Silent when the peak is not over THRESHOLD (-80 to -20 dBFS)",
+          "parameters": [
+            "signal-presence/N/threshold"
+          ]
+        },
+        {
+          "id": "dead_air",
+          "label": "DEAD AIR TIMER",
+          "role": "control",
+          "does": "Alarm after HOLD (1 to 120 s) silent; clears after RETURN (0 to 60 s) of signal",
+          "parameters": [
+            "signal-presence/N/hold",
+            "signal-presence/N/return",
+            "signal-presence/N/dead_air"
+          ]
+        },
+        {
+          "id": "dead_channel",
+          "label": "DEAD CHANNEL",
+          "role": "detector",
+          "does": "Optional: one channel silent while another has signal; same THRESHOLD, HOLD and RETURN"
+        },
+        {
+          "id": "clip",
+          "label": "CLIP DETECTOR",
+          "role": "detector",
+          "does": "Run of full scale samples (default 3) or true peak over the ceiling (default -1); own HOLD and RETURN"
+        },
+        {
+          "id": "true_peak",
+          "label": "TRUE PEAK 4X",
+          "role": "filter",
+          "does": "BS.1770-4 Annex 2 polyphase interpolator, 12 taps a phase"
+        },
+        {
+          "id": "phase",
+          "label": "PHASE CORRELATION",
+          "role": "detector",
+          "does": "Each stereo pair over 400 ms; under the limit (default -0.8) for HOLD = inverted"
+        },
+        {
+          "id": "weighting",
+          "label": "K-WEIGHTING",
+          "role": "filter",
+          "does": "BS.1770 high shelf and high pass, then BS.1770 channel weights"
+        },
+        {
+          "id": "loudness",
+          "label": "LOUDNESS LIMITS",
+          "role": "detector",
+          "does": "Optional: short term (3 s) and integrated (gates -70 LUFS and -10 LU) outside their limits"
+        },
+        {
+          "id": "alarms",
+          "label": "IS-07 TALLIES",
+          "role": "output",
+          "does": "Lamps, tallies signal-presence/N and a log line on each change"
+        }
+      ],
+      "connections": [
+        [
+          "input",
+          "channel"
+        ],
+        [
+          "channel",
+          "peak"
+        ],
+        [
+          "peak",
+          "silence"
+        ],
+        [
+          "silence",
+          "dead_air",
+          "control"
+        ],
+        [
+          "input",
+          "dead_channel"
+        ],
+        [
+          "channel",
+          "true_peak"
+        ],
+        [
+          "channel",
+          "clip"
+        ],
+        [
+          "true_peak",
+          "clip",
+          "control"
+        ],
+        [
+          "input",
+          "phase"
+        ],
+        [
+          "channel",
+          "weighting"
+        ],
+        [
+          "weighting",
+          "loudness"
+        ],
+        [
+          "silence",
+          "dead_channel",
+          "control"
+        ],
+        [
+          "dead_air",
+          "alarms",
+          "control"
+        ],
+        [
+          "dead_channel",
+          "alarms",
+          "control"
+        ],
+        [
+          "clip",
+          "alarms",
+          "control"
+        ],
+        [
+          "phase",
+          "alarms",
+          "control"
+        ],
+        [
+          "loudness",
+          "alarms",
+          "control"
+        ]
+      ]
+    }
+  ]
+}
