@@ -1,5 +1,5 @@
 /*! Copyright (c) 2016 Tony Kuzub, contributor and maintainer (i@like.audio). Licensed under the Apache License, Version 2.0 (http://www.apache.org/licenses/LICENSE-2.0). Ward-Beck Systems is a trademark (Ward-Beck.com - Ward-Beck.ca). */
-/* The PRESENCE rack (Signal-Presence.WBSps.ca/web/index.ts): eight M458S modules, each a yellow label, one big lamp
+/* The PRESENCE rack (SUB MODULE - Signal-Presence.WBSps.ca/web/index.ts): eight M458S modules, each a yellow label, one big lamp
    and five red setting rings. Colours of the panel come from the theme (wbs-modules.css); only the lamp is drawn here. */
 .sp-mod { display: flex; flex-direction: column; gap: 4px; }
 .sp-label { cursor: pointer; background: #0d0a02; border-radius: 2px; padding: 3px; box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.9), 0 0 0 1px #000; min-height: 34px; display: flex; align-items: center; }
