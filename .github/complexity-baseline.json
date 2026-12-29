@@ -1,0 +1,5 @@
+{
+ "clippy::cognitive_complexity | rust/faults/src/settings.rs | apply": [
+  26
+ ]
+}
