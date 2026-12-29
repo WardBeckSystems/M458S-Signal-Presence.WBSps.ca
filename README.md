@@ -217,6 +217,7 @@ the detectors, with no thread, flow or host.
 | `struct Detector` | The silence state machine alone. |
 | `struct Hold` | HOLD and RETURN of one condition. |
 | `mod loudness`, `mod true_peak` | BS.1770 short-term and integrated loudness, and true peak. |
+| `mod matched` | MATCH: the integrated loudness of a stereo file and the gain that brings it to -23 LUFS (the carts and the A/V PLAYER). |
 
 Crate [`wbs-signal-presence`](https://github.com/WardBeckSystems/M458S-Signal-Presence.WBSps.ca/tree/main/rust/src):
 the Tap plugin.

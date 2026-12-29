@@ -7,6 +7,7 @@
 
 mod hold;
 pub mod loudness;
+pub mod matched;
 mod probe;
 mod settings;
 mod silence;
