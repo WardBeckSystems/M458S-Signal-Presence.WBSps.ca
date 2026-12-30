@@ -30,7 +30,7 @@
 /* the blink: a dark cap drawn once over the lamp, only its opacity animates (no repaint, XTM#74) */
 .sp-lamp { position: relative; }
 .sp-lamp::after { content: ''; position: absolute; inset: 0; background: #1a0906; opacity: 0; }
-.sp-lamp[data-state="dead-air"]::after, .sp-lamp[data-state="no-flow"]::after { animation: sp-blink 0.7s steps(1) infinite; }
+.sp-lamp[data-state="dead-air"]::after, .sp-lamp[data-state="no-flow"]::after { animation: sp-blink 0.5s steps(1) infinite; }
 @keyframes sp-blink { 50% { opacity: 0.85; } }
 @media (prefers-reduced-motion: reduce) { .sp-lamp::after { animation: none !important; } }
 .sp-off .dm-step-keys { opacity: 0.55; }
