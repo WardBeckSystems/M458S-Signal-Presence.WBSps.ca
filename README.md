@@ -153,13 +153,7 @@ Hold the model number M458S for 0.6 s: the board opens.
 <!-- made:use -->
 Open the XTM at [#presence](https://xtm.wbsps.ca/#presence). The [Ward-Beck Audio Tap](https://github.com/WardBeckSystems/Ward-Beck-Audio-Tap) must run on the same computer.
 
-1. PICK the flow to watch at SOURCE.
-2. PICK ALL or one channel at CHANNEL.
-3. SET THRESHOLD. A level under it is silence.
-4. SET HOLD, the silence before the alarm.
-5. SET RETURN, the signal that clears it.
-6. WATCH the lamp. Green means signal.
-7. WATCH it blink red: silence longer than HOLD.
+The steps of each job are in the [Manual](#manual).
 <!-- /made:use -->
 
 The steps are in [module.json](module.json). Set HOLD longer than the normal pauses of the programme: speech has gaps of a
