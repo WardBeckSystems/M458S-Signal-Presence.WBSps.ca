@@ -370,7 +370,8 @@ pub fn devices() -> Vec<wbs_plugin::Device> {
             on: !state.settings[detector_index].flow.is_empty(),
             reads: if state.settings[detector_index].flow.is_empty() { vec![] } else { vec![state.settings[detector_index].flow.clone()] },
             endpoints: vec![format!("/api/signal-presence#{}", detector_index + 1)],
-            extra: json!({"dead_air": state.probes[detector_index].silence.alarm, "threshold_db": state.settings[detector_index].threshold_decibels, "hold_s": state.settings[detector_index].hold_seconds}),
+            // `input_places`: one input place, listed also while nothing is connected (XTM (Ward-Beck XTM console) issue 260)
+            extra: json!({"input_places": 1, "dead_air": state.probes[detector_index].silence.alarm, "threshold_db": state.settings[detector_index].threshold_decibels, "hold_s": state.settings[detector_index].hold_seconds}),
             ..Default::default()
         })
         .collect()
