@@ -23,7 +23,7 @@
 
 import { registerApiHover, type ApiTarget } from '../../src/app/api-hover';
 import { setDotName, setDotAlarm, clearDotAlarm } from '../../src/views/xtm/lib/dot-name';
-import { stepHtml, paintStep, stepScreenClick, type StepOpt } from '../../src/views/xtm/lib/dot-step';
+import { stepHtml, paintStep, stepScreenClick, type StepOption } from '../../src/views/xtm/lib/dot-step';
 import { openDotKeyboard } from '../../src/views/xtm/lib/dot-keyboard';
 import { presence, type DetectorReply } from './presence';
 import { CONDITIONS, alarmText, lampOf, ringBody, ringOptions, ringValue, type Condition, type Ring } from './conditions';
@@ -32,15 +32,15 @@ import { CONDITIONS, alarmText, lampOf, ringBody, ringOptions, ringValue, type C
 const isRing = (key: string): key is Ring => key === 'threshold' || key === 'hold' || key === 'return';
 
 /** Gives the ring of setting `key` of detector `detector`. Why: paintStep and the list both read it. */
-function optionsOf(key: string, detector: DetectorReply, condition: Condition): StepOpt[] {
+function optionsOf(key: string, detector: DetectorReply, condition: Condition): StepOption[] {
   if (isRing(key)) return ringOptions(condition, key, detector);
   if (key === 'flow') {
-    const own = presence.reply.flows.map((flow): StepOpt => [flow.id, flow.label || flow.id, flow.id, [(flow.label || flow.id).slice(0, 8), flow.id.replace(/^wbs-/, '').slice(0, 8)]]);
+    const own = presence.reply.flows.map((flow): StepOption => [flow.id, flow.label || flow.id, flow.id, [(flow.label || flow.id).slice(0, 8), flow.id.replace(/^wbs-/, '').slice(0, 8)]]);
     if (detector.flow && !own.some(([value]) => value === detector.flow)) own.unshift([detector.flow, detector.flow, 'not in the Tap now', [detector.flow.slice(0, 8), 'GONE']]);
     return [['', 'OFF', 'watches nothing', ['OFF', '']], ...own];
   }
   const channelCount = detector.channels ?? 2;
-  return [['all', 'ALL channels', 'any channel over the threshold is signal', ['ALL', 'CHANNELS']], ['each', 'EACH channel', 'ALL, and one silent channel among live ones is a dead channel', ['EACH', 'CHANNEL']], ...Array.from({ length: channelCount }, (_, channelIndex): StepOpt => [String(channelIndex), `CHANNEL ${channelIndex + 1}`, '', ['CH', String(channelIndex + 1)]])];
+  return [['all', 'ALL channels', 'any channel over the threshold is signal', ['ALL', 'CHANNELS']], ['each', 'EACH channel', 'ALL, and one silent channel among live ones is a dead channel', ['EACH', 'CHANNEL']], ...Array.from({ length: channelCount }, (_, channelIndex): StepOption => [String(channelIndex), `CHANNEL ${channelIndex + 1}`, '', ['CH', String(channelIndex + 1)]])];
 }
 /** The value of setting `key` of `detector` as its ring holds it. */
 const currentValue = (key: string, detector: DetectorReply, condition: Condition): string =>
@@ -107,7 +107,7 @@ export class PresenceView {
     if (labelScreen) {
       const detector = this.detectorOf(labelScreen);
       if (!detector || !presence.online) return;
-      openDotKeyboard({ title: `M458S ${detector.n}`, value: detector.label, max: 8, done: (name) => presence.set(detector.n, { label: name }) });
+      openDotKeyboard({ title: `M458S ${detector.n}`, value: detector.label, maximum: 8, done: (name) => presence.set(detector.n, { label: name }) });
       return;
     }
     if (stepScreenClick(clickEvent, (step) => { const detector = this.detectorOf(step); return detector ? optionsOf(step.dataset.step!, detector, this.conditionOf(detector.n)) : undefined; }, (_step, value) => ({ 'sp-v': value }))) return;

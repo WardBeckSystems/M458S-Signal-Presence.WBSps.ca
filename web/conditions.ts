@@ -7,7 +7,7 @@
  * apart from the drawing (index.ts).
  */
 
-import type { StepOpt } from '../../src/views/xtm/lib/dot-step';
+import type { StepOption } from '../../src/views/xtm/lib/dot-step';
 import type { DetectorReply } from './presence';
 
 export type Condition = 'silence' | 'clip' | 'phase' | 'loudness';
@@ -48,15 +48,15 @@ export function ringValue(condition: Condition, ring: Ring, detector: DetectorRe
 }
 
 /** The states of ring `ring` for `condition`. A value set by the API that is not on the ring is added to it. */
-export function ringOptions(condition: Condition, ring: Ring, detector: DetectorReply): StepOpt[] {
-  const seconds = (title: string, does: string) => (value: number): StepOpt => [String(value), `${title} ${value} s`, does, [`${value} S`, title]];
-  let options: StepOpt[];
+export function ringOptions(condition: Condition, ring: Ring, detector: DetectorReply): StepOption[] {
+  const seconds = (title: string, does: string) => (value: number): StepOption => [String(value), `${title} ${value} s`, does, [`${value} S`, title]];
+  let options: StepOption[];
   if (ring === 'hold') options = HOLD[condition].map(seconds('HOLD', 'the fault lasts this long before the alarm'));
   else if (ring === 'return') options = RETURN.map(seconds('RETURN', 'this long without the fault before the alarm clears'));
-  else if (condition === 'silence') options = SILENCE_DECIBELS.map((level): StepOpt => [String(level), `${level} dBFS`, 'under it is silence', [String(level), 'DBFS']]);
-  else if (condition === 'clip') options = [['off', 'OFF', 'no clipping alarm', ['OFF', '']], ...CEILING_DECIBELS.map((level): StepOpt => [String(level), `${level} dBTP`, 'a true peak over it, or full-scale samples in a row, is clipping', [String(level), 'DBTP']])];
-  else if (condition === 'phase') options = [['off', 'OFF', 'no phase alarm', ['OFF', '']], ...CORRELATION.map((level): StepOpt => [String(level), `correlation under ${level}`, 'a stereo pair under it is inverted', [String(level), 'PHASE']])];
-  else options = LOUDNESS.map(([value, label, screen]): StepOpt => [value, label, 'picking it starts a new integrated measurement', screen]);
+  else if (condition === 'silence') options = SILENCE_DECIBELS.map((level): StepOption => [String(level), `${level} dBFS`, 'under it is silence', [String(level), 'DBFS']]);
+  else if (condition === 'clip') options = [['off', 'OFF', 'no clipping alarm', ['OFF', '']], ...CEILING_DECIBELS.map((level): StepOption => [String(level), `${level} dBTP`, 'a true peak over it, or full-scale samples in a row, is clipping', [String(level), 'DBTP']])];
+  else if (condition === 'phase') options = [['off', 'OFF', 'no phase alarm', ['OFF', '']], ...CORRELATION.map((level): StepOption => [String(level), `correlation under ${level}`, 'a stereo pair under it is inverted', [String(level), 'PHASE']])];
+  else options = LOUDNESS.map(([value, label, screen]): StepOption => [value, label, 'picking it starts a new integrated measurement', screen]);
   const current = ringValue(condition, ring, detector);
   if (!options.some(([value]) => value === current)) options.unshift([current, current, 'set by the API', [current.slice(0, 8), 'API']]);
   return options;
