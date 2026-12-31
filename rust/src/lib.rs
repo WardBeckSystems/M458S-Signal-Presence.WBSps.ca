@@ -255,6 +255,25 @@ struct Reader {
     tick: Instant,
 }
 
+/// The most samples (frames times channels) of one read: five seconds of 64 channels at 48 kHz.
+///
+/// Why: the ring length and the channel count of a flow of another program come from its header. Half of the longest
+/// ring with the most channels is more memory than a computer has, and a failed allocation ends the Audio Tap.
+const MOST_SAMPLES: usize = 5 * 48_000 * 64;
+
+/// Gives where to read in the ring, and how many frames: those written since `last`, the newest ones when they are more
+/// than `MOST_SAMPLES`. No frames when the reader is more than half a ring behind: it skips to the live edge.
+///
+/// Why: `last` can be past the end of the ring, when the writer made its flow again with a shorter one.
+fn frames_to_read(last: usize, head: usize, ring_length: usize, channel_count: usize) -> (usize, usize) {
+    let new_frames = (head + ring_length - last % ring_length) % ring_length;
+    if new_frames > ring_length / 2 {
+        return (head, 0);
+    }
+    let frame_count = new_frames.min(MOST_SAMPLES / channel_count.max(1));
+    ((head + ring_length - frame_count) % ring_length, frame_count)
+}
+
 /// The thread: every 50 milliseconds it reads the new samples of each detector's flow and feeds its probe (which times
 /// them in 10 millisecond chunks).
 ///
@@ -296,10 +315,9 @@ fn run() {
                 (Some(facts), Some(head_now)) if facts.buffer_length > 0 => {
                     let length = facts.buffer_length;
                     if let Some(last) = reader.last {
-                        let new_frames = (head_now + length - last) % length;
-                        // a reader more than half a ring behind skips to the live edge
-                        if new_frames > 0 && new_frames <= length / 2 {
-                            planar = Some(mxl.read_planar(&settings.flow, last, new_frames));
+                        let (start, frame_count) = frames_to_read(last, head_now, length, facts.channel_count);
+                        if frame_count > 0 {
+                            planar = Some(mxl.read_planar(&settings.flow, start, frame_count));
                             reader.moved = now;
                         }
                     } else {
@@ -360,6 +378,25 @@ pub fn devices() -> Vec<wbs_plugin::Device> {
 
 #[cfg(test)]
 mod tests {
+    /// One read stays small for the longest ring with the most channels, and a usual flow is read in full.
+    #[test]
+    fn one_read_has_a_limit() {
+        let ring_length = 768_000 * 120;
+        let (start, frame_count) = super::frames_to_read(0, ring_length / 2, ring_length, 1024);
+        assert!(frame_count > 0 && frame_count * 1024 <= super::MOST_SAMPLES, "{frame_count} frames of 1024 channels");
+        assert_eq!(start + frame_count, ring_length / 2, "the newest frames");
+        assert_eq!(super::frames_to_read(479_000, 1_400, 480_000, 64), (479_000, 2_400), "past the end of the ring");
+        assert_eq!(super::frames_to_read(0, 240_000, 480_000, 64), (0, 240_000), "half a ring of 64 channels");
+        assert_eq!(super::frames_to_read(0, 240_001, 480_000, 2).1, 0, "too far behind");
+    }
+
+    /// The writer made its flow again with a shorter ring: the old place is past its end.
+    #[test]
+    fn a_shorter_ring_is_read_inside_its_length() {
+        let (start, frame_count) = super::frames_to_read(400_000, 100, 4_800, 2);
+        assert!(start < 4_800 && frame_count <= 2_400, "{start}, {frame_count}");
+    }
+
     /// GET lists eight detectors with their keys.
     #[test]
     fn status_has_eight_detectors() {
