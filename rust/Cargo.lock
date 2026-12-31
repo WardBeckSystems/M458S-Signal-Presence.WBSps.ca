@@ -139,7 +139,7 @@ dependencies = [
 
 [[package]]
 name = "wbs-fault-detectors"
-version = "26.12.30"
+version = "26.12.31"
 dependencies = [
  "serde_json",
 ]
@@ -178,7 +178,7 @@ dependencies = [
 
 [[package]]
 name = "wbs-signal-presence"
-version = "26.12.30"
+version = "26.12.31"
 dependencies = [
  "serde_json",
  "wbs-common",

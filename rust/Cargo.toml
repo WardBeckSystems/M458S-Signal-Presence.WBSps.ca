@@ -1,7 +1,7 @@
 [package]
 name = "wbs-signal-presence"
 description = "M458S Signal Presence Indicator (the XTM's ANALYZERS ▸ PRESENCE rack): eight probes on MXL flows for silence, dead channel, clipping, phase and loudness, each a lamp, an IS-07 tally and a LOGIC parameter after a user HOLD"
-version = "26.12.30"
+version = "26.12.31"
 edition = "2021"
 license = "Apache-2.0"
 publish = false
