@@ -57,6 +57,77 @@ alarm and sets a tally that another system can act on, after a HOLD time. It cle
 - Model number: the M458 family (Quad Peak Overload Indicator), S for signal. From the DSP Modules Audit of
   2026-12-13 (2026|59), item 1.2, [XTM issue 117](https://github.com/WardBeckSystems/XTM.WBSps.ca/issues/117).
 
+## Manual
+
+<!-- made:manual -->
+The same manual is in the console: put the pointer on the module and press **?**.
+
+### M458S Signal Presence Indicator
+
+#### What it is for
+
+The M458S watches one line and gives an alarm when the line is silent, clips, is out of phase or has the wrong loudness. Use it for a commentary line or a transmitter output that nobody listens to all the time.
+
+#### How it works
+
+The Audio Tap runs the detectors, also when no page is open. Each module watches one flow and does not change its sound. A fault must last for the time of HOLD before the lamp blinks. The alarm clears when the line is good for the time of RETURN. The four lamps have their own settings: click a lamp, and the three lower screens show the settings of that lamp.
+
+#### On the face
+
+| No. | Control | What it does |
+|---|---|---|
+| 1 | **Label** | Shows your name for the line, up to 8 characters. Click it to type the name. In an alarm it shows the fault in large blinking words. |
+| 2 | **SILENT** | Green: there is signal. Dark: the line is silent, but not yet for the time of HOLD. Blinking red: alarm. Click it for its settings. |
+| 3 | **CLIP** | Blinking red: the true peak goes over the limit, or samples stand at full scale. |
+| 4 | **PHASE** | Blinking red: one channel of a stereo pair is flipped. |
+| 5 | **LOUD** | Blinking red: the loudness is outside its limits. This lamp starts off. |
+| 6 | **SOURCE** | Selects the flow to watch. OFF watches nothing. |
+| 7 | **CHANNEL** | Selects ALL, one channel, or EACH. With EACH, one dead channel also gives an alarm. |
+| 8 | **THRESHOLD** | Sets the limit of the lamp that you clicked. SILENT goes from −80 to −20 dBFS and starts at −50. CLIP goes up to 0 dBTP. PHASE takes a correlation. LOUD takes R128, A85 or a short limit. |
+| 9 | **HOLD** | Sets how long a fault lasts before the alarm. SILENT has 1 to 120 s and starts at 10 s. |
+| 10 | **RETURN** | Sets how long the line must be good before the alarm clears, from 0 to 60 s. SILENT starts at 2 s. |
+
+#### How to watch a commentary line for silence
+
+1. Click SOURCE and pick the flow of the line.
+2. Set CHANNEL to ALL.
+3. Click SILENT.
+4. Set THRESHOLD above the noise of the line.
+5. Set HOLD longer than the normal pauses in the speech.
+6. Click the Label and type the name of the line.
+
+**Result:** SILENT is green while people speak, and it blinks red when the line stays silent.
+
+#### How to find one dead channel of a stereo line
+
+1. Click SOURCE and pick the flow.
+2. Set CHANNEL to EACH.
+
+**Result:** The alarm shows DEAD CHANNEL when one channel is silent and the other has signal.
+
+#### How to watch the loudness of an output
+
+1. Click SOURCE and pick the output flow.
+2. Click LOUD.
+3. Set THRESHOLD to R128 or A85.
+4. Set HOLD to the time that a fault may last.
+
+**Result:** LOUD is green while the loudness is inside its limits.
+
+#### If something is wrong
+
+| What you see or hear | Why | What to do |
+|---|---|---|
+| The alarm comes in normal pauses. | HOLD is shorter than the pauses. | Click SILENT and set a longer HOLD. |
+| SILENT stays green, but no person speaks. | The noise of the line is above THRESHOLD. | Click SILENT and set a higher THRESHOLD. |
+| HOLD does not change the alarm that you want. | The lower screens belong to a different lamp. | Click the lamp of that alarm first, then set HOLD. |
+| The Label shows NO TAP. | The Audio Tap does not run on this computer. | Start the Ward-Beck Audio Tap. |
+
+#### Good to know
+
+- The Tap also gives each alarm to the network as an IS-07 tally (an event of NMOS, Networked Media Open Specifications).
+<!-- /made:manual -->
+
 ## Front
 
 <!-- made:front -->

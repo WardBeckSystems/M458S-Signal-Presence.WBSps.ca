@@ -1,0 +1,139 @@
+{
+  "modules": [
+    {
+      "model": "M458S",
+      "name": "Signal Presence Indicator",
+      "purpose": "The M458S watches one line and gives an alarm when the line is silent, clips, is out of phase or has the wrong loudness. Use it for a commentary line or a transmitter output that nobody listens to all the time.",
+      "works": "The Audio Tap runs the detectors, also when no page is open. Each module watches one flow and does not change its sound. A fault must last for the time of HOLD before the lamp blinks. The alarm clears when the line is good for the time of RETURN. The four lamps have their own settings: click a lamp, and the three lower screens show the settings of that lamp.",
+      "controls": [
+        {
+          "name": "Label",
+          "does": "Shows your name for the line, up to 8 characters. Click it to type the name. In an alarm it shows the fault in large blinking words.",
+          "match": [
+            "[data-sp-label]"
+          ]
+        },
+        {
+          "name": "SILENT",
+          "does": "Green: there is signal. Dark: the line is silent, but not yet for the time of HOLD. Blinking red: alarm. Click it for its settings.",
+          "match": [
+            "[data-sp-condition=\"silence\"]"
+          ]
+        },
+        {
+          "name": "CLIP",
+          "does": "Blinking red: the true peak goes over the limit, or samples stand at full scale.",
+          "match": [
+            "[data-sp-condition=\"clip\"]"
+          ]
+        },
+        {
+          "name": "PHASE",
+          "does": "Blinking red: one channel of a stereo pair is flipped.",
+          "match": [
+            "[data-sp-condition=\"phase\"]"
+          ]
+        },
+        {
+          "name": "LOUD",
+          "does": "Blinking red: the loudness is outside its limits. This lamp starts off.",
+          "match": [
+            "[data-sp-condition=\"loudness\"]"
+          ]
+        },
+        {
+          "name": "SOURCE",
+          "does": "Selects the flow to watch. OFF watches nothing.",
+          "match": [
+            ".dm-step[data-title=\"SOURCE\"]"
+          ]
+        },
+        {
+          "name": "CHANNEL",
+          "does": "Selects ALL, one channel, or EACH. With EACH, one dead channel also gives an alarm.",
+          "match": [
+            ".dm-step[data-title=\"CHANNEL\"]"
+          ]
+        },
+        {
+          "name": "THRESHOLD",
+          "does": "Sets the limit of the lamp that you clicked. SILENT goes from −80 to −20 dBFS and starts at −50. CLIP goes up to 0 dBTP. PHASE takes a correlation. LOUD takes R128, A85 or a short limit.",
+          "match": [
+            ".dm-step[data-title=\"THRESHOLD\"]"
+          ]
+        },
+        {
+          "name": "HOLD",
+          "does": "Sets how long a fault lasts before the alarm. SILENT has 1 to 120 s and starts at 10 s.",
+          "match": [
+            ".dm-step[data-title=\"HOLD\"]"
+          ]
+        },
+        {
+          "name": "RETURN",
+          "does": "Sets how long the line must be good before the alarm clears, from 0 to 60 s. SILENT starts at 2 s.",
+          "match": [
+            ".dm-step[data-title=\"RETURN\"]"
+          ]
+        }
+      ],
+      "tasks": [
+        {
+          "title": "watch a commentary line for silence",
+          "steps": [
+            "Click SOURCE and pick the flow of the line.",
+            "Set CHANNEL to ALL.",
+            "Click SILENT.",
+            "Set THRESHOLD above the noise of the line.",
+            "Set HOLD longer than the normal pauses in the speech.",
+            "Click the Label and type the name of the line."
+          ],
+          "result": "SILENT is green while people speak, and it blinks red when the line stays silent."
+        },
+        {
+          "title": "find one dead channel of a stereo line",
+          "steps": [
+            "Click SOURCE and pick the flow.",
+            "Set CHANNEL to EACH."
+          ],
+          "result": "The alarm shows DEAD CHANNEL when one channel is silent and the other has signal."
+        },
+        {
+          "title": "watch the loudness of an output",
+          "steps": [
+            "Click SOURCE and pick the output flow.",
+            "Click LOUD.",
+            "Set THRESHOLD to R128 or A85.",
+            "Set HOLD to the time that a fault may last."
+          ],
+          "result": "LOUD is green while the loudness is inside its limits."
+        }
+      ],
+      "faults": [
+        {
+          "sign": "The alarm comes in normal pauses.",
+          "cause": "HOLD is shorter than the pauses.",
+          "remedy": "Click SILENT and set a longer HOLD."
+        },
+        {
+          "sign": "SILENT stays green, but no person speaks.",
+          "cause": "The noise of the line is above THRESHOLD.",
+          "remedy": "Click SILENT and set a higher THRESHOLD."
+        },
+        {
+          "sign": "HOLD does not change the alarm that you want.",
+          "cause": "The lower screens belong to a different lamp.",
+          "remedy": "Click the lamp of that alarm first, then set HOLD."
+        },
+        {
+          "sign": "The Label shows NO TAP.",
+          "cause": "The Audio Tap does not run on this computer.",
+          "remedy": "Start the Ward-Beck Audio Tap."
+        }
+      ],
+      "notes": [
+        "The Tap also gives each alarm to the network as an IS-07 tally (an event of NMOS, Networked Media Open Specifications)."
+      ]
+    }
+  ]
+}
