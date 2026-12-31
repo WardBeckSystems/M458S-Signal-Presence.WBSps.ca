@@ -158,7 +158,7 @@ fn level_decibels(peak: f32) -> Option<f64> {
 const FLOWS_KEEP: Duration = Duration::from_secs(5);
 
 /// One flow as GET gives it. Why: the list and a detector's own flow have the same fields.
-fn flow_json(flow: wbs_plugin::services::FlowInfo) -> Value {
+fn flow_json(flow: wbs_plugin::services::FlowInformation) -> Value {
     json!({"id": flow.flow_id, "label": flow.label, "channels": flow.channel_count})
 }
 
@@ -175,7 +175,7 @@ fn flows() -> std::sync::Arc<Vec<Value>> {
         return list.clone();
     }
     let mxl = wbs_plugin::services::mxl();
-    let list = std::sync::Arc::new(mxl.flow_ids().into_iter().filter_map(|id| mxl.flow_info(&id)).map(flow_json).collect::<Vec<_>>());
+    let list = std::sync::Arc::new(mxl.flow_ids().into_iter().filter_map(|id| mxl.flow_information(&id)).map(flow_json).collect::<Vec<_>>());
     *kept = Some((Instant::now(), list.clone()));
     list
 }
@@ -184,7 +184,7 @@ fn flows() -> std::sync::Arc<Vec<Value>> {
 pub fn status() -> Value {
     let flows = flows();
     // A flow that a POST just gave can be newer than the list.
-    let newer: Vec<Value> = lock().settings.iter().map(|settings| settings.flow.clone()).filter(|id| !id.is_empty() && !flows.iter().any(|flow| flow["id"] == id.as_str())).filter_map(|id| wbs_plugin::services::mxl().flow_info(&id)).map(flow_json).collect();
+    let newer: Vec<Value> = lock().settings.iter().map(|settings| settings.flow.clone()).filter(|id| !id.is_empty() && !flows.iter().any(|flow| flow["id"] == id.as_str())).filter_map(|id| wbs_plugin::services::mxl().flow_information(&id)).map(flow_json).collect();
     let state = lock();
     let detector_list: Vec<Value> = (0..COUNT)
         .map(|detector_index| {
@@ -290,7 +290,7 @@ fn run() {
                 reader.last = None;
                 reader.moved = now;
             }
-            let (flow_facts, head) = (mxl.flow_info(&settings.flow), mxl.write_head(&settings.flow));
+            let (flow_facts, head) = (mxl.flow_information(&settings.flow), mxl.write_head(&settings.flow));
             let mut planar = None;
             let ok = match (&flow_facts, head) {
                 (Some(facts), Some(head_now)) if facts.buffer_length > 0 => {
@@ -376,7 +376,7 @@ mod tests {
     #[test]
     fn many_gets_make_one_list_of_the_flows() {
         use std::sync::atomic::{AtomicUsize, Ordering};
-        use wbs_plugin::services::{self, FlowInfo};
+        use wbs_plugin::services::{self, FlowInformation};
         static LISTS: AtomicUsize = AtomicUsize::new(0);
         static FACTS: AtomicUsize = AtomicUsize::new(0);
         struct Fake;
@@ -385,12 +385,12 @@ mod tests {
                 LISTS.fetch_add(1, Ordering::Relaxed);
                 (0..400).map(|flow_number| format!("f{flow_number}")).collect()
             }
-            fn flow_info(&self, id: &str) -> Option<FlowInfo> {
+            fn flow_information(&self, id: &str) -> Option<FlowInformation> {
                 if !id.starts_with('f') {
                     return None; // a flow of this machine's own settings file
                 }
                 FACTS.fetch_add(1, Ordering::Relaxed);
-                Some(FlowInfo { flow_id: id.into(), label: id.to_uppercase(), domain_id: String::new(), channel_count: 2, sample_rate: 48_000, quantum: 64, buffer_length: 96_000 })
+                Some(FlowInformation { flow_id: id.into(), label: id.to_uppercase(), domain_id: String::new(), channel_count: 2, sample_rate: 48_000, quantum: 64, buffer_length: 96_000 })
             }
         }
         services::provide_mxl(Box::new(Fake));

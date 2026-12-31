@@ -3,7 +3,7 @@
 //! stand-in for the MXL (Media eXchange Layer) service. No GET is made; only the IS-07 tally store is read.
 
 use std::time::{Duration, Instant};
-use wbs_plugin::services::{self, FlowInfo};
+use wbs_plugin::services::{self, FlowInformation};
 
 const RATE: f64 = 48_000.0;
 const RING: usize = 96_000;
@@ -12,8 +12,8 @@ const RING: usize = 96_000;
 struct Flows(Instant);
 
 impl services::Mxl for Flows {
-    fn flow_info(&self, id: &str) -> Option<FlowInfo> {
-        Some(FlowInfo { flow_id: id.into(), label: id.into(), domain_id: String::new(), channel_count: 2, sample_rate: 48_000, quantum: 64, buffer_length: RING })
+    fn flow_information(&self, id: &str) -> Option<FlowInformation> {
+        Some(FlowInformation { flow_id: id.into(), label: id.into(), domain_id: String::new(), channel_count: 2, sample_rate: 48_000, quantum: 64, buffer_length: RING })
     }
     fn write_head(&self, _id: &str) -> Option<usize> {
         Some((self.0.elapsed().as_secs_f64() * RATE) as usize % RING)

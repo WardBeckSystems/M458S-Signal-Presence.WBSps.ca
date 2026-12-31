@@ -4,7 +4,7 @@
 //!
 //! Why a separate file: the connection to the host is one job, apart from the detectors (lib.rs). The host calls `plug`.
 
-use wbs_plugin::reply::loads_obj;
+use wbs_plugin::reply::loads_object;
 use wbs_plugin::{json_reply, Plugin, RouteResult};
 
 /// The plugin. Why: the host finds the routes, the devices and the start through the `Plugin` trait.
@@ -25,7 +25,7 @@ impl Plugin for PresencePlugin {
         (path == "/api/signal-presence").then(|| Ok(json_reply(&crate::status())))
     }
     fn post(&self, path: &str, body: &str) -> Option<RouteResult> {
-        (path == "/api/signal-presence").then(|| loads_obj(body).and_then(|request| crate::post(&request)).map(|reply| json_reply(&reply)))
+        (path == "/api/signal-presence").then(|| loads_object(body).and_then(|request| crate::post(&request)).map(|reply| json_reply(&reply)))
     }
 }
 
@@ -38,25 +38,25 @@ pub fn plug() {
 /// The parameters of each detector: the alarms (read only) and the settings of each condition.
 ///
 /// Why: LOGIC acts on DEAD AIR (a LOGIC event), IS-12 and the API (Application Programming Interface) card read and set the rest.
-pub fn params() -> Vec<wbs_plugin::params::Param> {
+pub fn params() -> Vec<wbs_plugin::params::Parameter> {
     use crate::detectors::*;
-    use wbs_plugin::params::Param;
+    use wbs_plugin::params::Parameter;
     let mut parameters = Vec::new();
     for detector_index in 0..crate::COUNT {
         let (detector_number, api) = (detector_index + 1, "/api/signal-presence");
-        parameters.push(Param::boolean("signal-presence", format!("signal-presence/{detector_number}/dead_air"), format!("M458S {detector_number} · DEAD AIR")).read(api, format!("/detectors/{detector_index}/dead_air")));
+        parameters.push(Parameter::boolean("signal-presence", format!("signal-presence/{detector_number}/dead_air"), format!("M458S {detector_number} · DEAD AIR")).read(api, format!("/detectors/{detector_index}/dead_air")));
         parameters.push(
-            Param::number("signal-presence", format!("signal-presence/{detector_number}/threshold"), format!("M458S {detector_number} · THRESHOLD"), THRESHOLD_DECIBELS.0, THRESHOLD_DECIBELS.1, "dBFS", 1.0)
+            Parameter::number("signal-presence", format!("signal-presence/{detector_number}/threshold"), format!("M458S {detector_number} · THRESHOLD"), THRESHOLD_DECIBELS.0, THRESHOLD_DECIBELS.1, "dBFS", 1.0)
                 .read(api, format!("/detectors/{detector_index}/threshold_db"))
                 .write(api, format!(r#"{{"n": {detector_number}, "threshold_db": $v}}"#)),
         );
         parameters.push(
-            Param::number("signal-presence", format!("signal-presence/{detector_number}/hold"), format!("M458S {detector_number} · HOLD"), HOLD_SECONDS.0, HOLD_SECONDS.1, "s", 1.0)
+            Parameter::number("signal-presence", format!("signal-presence/{detector_number}/hold"), format!("M458S {detector_number} · HOLD"), HOLD_SECONDS.0, HOLD_SECONDS.1, "s", 1.0)
                 .read(api, format!("/detectors/{detector_index}/hold_s"))
                 .write(api, format!(r#"{{"n": {detector_number}, "hold_s": $v}}"#)),
         );
         parameters.push(
-            Param::number("signal-presence", format!("signal-presence/{detector_number}/return"), format!("M458S {detector_number} · RETURN"), RETURN_SECONDS.0, RETURN_SECONDS.1, "s", 0.5)
+            Parameter::number("signal-presence", format!("signal-presence/{detector_number}/return"), format!("M458S {detector_number} · RETURN"), RETURN_SECONDS.0, RETURN_SECONDS.1, "s", 0.5)
                 .read(api, format!("/detectors/{detector_index}/return_s"))
                 .write(api, format!(r#"{{"n": {detector_number}, "return_s": $v}}"#)),
         );
@@ -65,10 +65,10 @@ pub fn params() -> Vec<wbs_plugin::params::Param> {
         let pointer = |key: &str| format!("/detectors/{detector_index}/{key}");
         let body = |key: &str| format!(r#"{{"n": {detector_number}, "{key}": $v}}"#);
         for (name, title) in [("dead_channel", "DEAD CHANNEL"), ("clip", "CLIP"), ("phase", "PHASE"), ("loudness", "LOUDNESS")] {
-            parameters.push(Param::boolean("signal-presence", path(name), label(title)).read(api, pointer(name)));
+            parameters.push(Parameter::boolean("signal-presence", path(name), label(title)).read(api, pointer(name)));
         }
         for (key, title) in [("dead_channel_on", "DEAD CHANNEL ON"), ("clip_on", "CLIP ON"), ("phase_on", "PHASE ON"), ("short_term_on", "SHORT-TERM ON"), ("integrated_on", "INTEGRATED ON")] {
-            parameters.push(Param::boolean("signal-presence", path(key), label(title)).read(api, pointer(key)).write(api, body(key)));
+            parameters.push(Parameter::boolean("signal-presence", path(key), label(title)).read(api, pointer(key)).write(api, body(key)));
         }
         // (key and last word of the path, title, range, unit, step)
         for (name, key, title, (lowest, highest), unit, step) in [
@@ -86,7 +86,7 @@ pub fn params() -> Vec<wbs_plugin::params::Param> {
             ("loudness_hold", "loudness_hold_seconds", "LOUDNESS HOLD", FAULT_HOLD_SECONDS, "s", 0.5),
             ("loudness_return", "loudness_return_seconds", "LOUDNESS RETURN", RETURN_SECONDS, "s", 0.5),
         ] {
-            parameters.push(Param::number("signal-presence", path(name), label(title), lowest, highest, unit, step).read(api, pointer(key)).write(api, body(key)));
+            parameters.push(Parameter::number("signal-presence", path(name), label(title), lowest, highest, unit, step).read(api, pointer(key)).write(api, body(key)));
         }
     }
     parameters

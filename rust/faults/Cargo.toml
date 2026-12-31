@@ -12,4 +12,4 @@ publish = false
 serde_json = { version = "1", features = ["preserve_order"] }
 
 [dev-dependencies]
-wbs-generators = { git = "https://github.com/WardBeckSystems/M452S-Generators.WBSps.ca", rev = "1d8f53c296c95dd4ff45f1fe09bb11a5e4d59ed6" }
+wbs-generators = { git = "https://github.com/WardBeckSystems/M452S-Generators.WBSps.ca", rev = "c01c6645b339f87076e6357ca4c174f615308bb4" }
