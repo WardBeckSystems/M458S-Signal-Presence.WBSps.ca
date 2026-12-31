@@ -60,6 +60,8 @@ pub struct Probe {
     programme: ProgrammeLoudness,
     short_term: Hold,
     integrated: Hold,
+    /// the peak of each channel in the last chunk. Why kept: an audio thread feeds a probe too, and allocates nothing
+    peaks: Vec<f32>,
     /// the highest true peak of the last chunk (linear), while clipping is on
     pub true_peak: f32,
 }
@@ -103,12 +105,13 @@ impl Probe {
     /// Times one chunk.
     fn chunk(&mut self, settings: &Settings, planar: &[Vec<f32>], at: usize, end: usize, seconds: f64) -> bool {
         let watched = |channel_index: usize| settings.channel.is_none_or(|picked| picked == channel_index);
-        let peaks: Vec<f32> = planar.iter().map(|samples| samples[at..end].iter().fold(0f32, |highest, sample| highest.max(sample.abs()))).collect();
-        let watched_peak = peaks.iter().enumerate().filter(|(channel_index, _)| watched(*channel_index)).fold(0f32, |highest, (_, &peak)| highest.max(peak));
+        self.peaks.clear();
+        self.peaks.extend(planar.iter().map(|samples| samples[at..end].iter().fold(0f32, |highest, sample| highest.max(sample.abs()))));
+        let watched_peak = self.peaks.iter().enumerate().filter(|(channel_index, _)| watched(*channel_index)).fold(0f32, |highest, (_, &peak)| highest.max(peak));
         let mut changed = self.silence.step(settings, watched_peak, seconds);
         let ceiling = 10f64.powf(settings.clip_ceiling_decibels / 20.0) as f32;
         let loud = settings.short_term_on || settings.integrated_on;
-        let any_signal = peaks.iter().any(|&peak| peak > settings.threshold());
+        let any_signal = self.peaks.iter().any(|&peak| peak > settings.threshold());
         self.true_peak = 0.0;
         for (channel_index, channel) in self.channels.iter_mut().enumerate() {
             let samples = &planar[channel_index][at..end];
@@ -127,7 +130,7 @@ impl Probe {
             }
             // a pause of the whole flow is dead air, not a dead channel: the dead channel timers stand still
             if settings.dead_channel_on && settings.channel.is_none() && any_signal {
-                changed |= channel.dead.step(peaks[channel_index] <= settings.threshold(), seconds, settings.hold_seconds, settings.return_seconds);
+                changed |= channel.dead.step(self.peaks[channel_index] <= settings.threshold(), seconds, settings.hold_seconds, settings.return_seconds);
             }
             if loud && watched(channel_index) {
                 for &sample in samples {
@@ -251,6 +254,16 @@ impl Probe {
     /// The lowest phase correlation of the pairs, −1 … +1; None with no pair that has signal on both sides.
     pub fn correlation(&self) -> Option<f64> {
         self.pairs.iter().filter_map(|pair| pair.correlation).reduce(f64::min)
+    }
+
+    /// Tells if a channel is in the clipping alarm. Why: an audio thread asks it with no list to make.
+    pub fn is_clipped(&self) -> bool {
+        self.channels.iter().any(|channel| channel.clip.alarm)
+    }
+
+    /// Tells if a pair is in the phase alarm. Why: as `is_clipped`.
+    pub fn is_inverted(&self) -> bool {
+        self.pairs.iter().any(|pair| pair.hold.alarm)
     }
 
     /// What is in alarm now.
